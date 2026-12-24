@@ -22,6 +22,16 @@ final class NotchPanel: NSPanel {
         animationBehavior = .none
     }
 
+    /// SwiftUI-вид нельзя делать самим `contentView`: тогда он сам управляет размером окна,
+    /// спорит с `NotchWindowController`, и AppKit бросает исключение о зацикленной разметке.
+    func embed(_ view: NSView) {
+        let container = NSView(frame: CGRect(origin: .zero, size: frame.size))
+        view.frame = container.bounds
+        view.autoresizingMask = [.width, .height]
+        container.addSubview(view)
+        contentView = container
+    }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 

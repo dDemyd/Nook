@@ -20,7 +20,7 @@ final class NotchWindowController: NSObject {
             self?.send(.click)
         })
         view.onHover = { [weak self] _ in self?.updateHover() }
-        panel.contentView = view
+        panel.embed(view)
         panel.onMouseDown = { [weak self] point in self?.handleMouseDown(at: point) }
 
         NotificationCenter.default.addObserver(
@@ -86,9 +86,10 @@ final class NotchWindowController: NSObject {
             return .easeOut(duration: 0.12)
         }
         return switch state {
-        case .hovering: .spring(response: 0.3, dampingFraction: 0.6)
+        // Без отскока: на таком малом изменении он выглядит как дрожание.
+        case .hovering: .smooth(duration: 0.25)
         case .expanded: .spring(response: 0.4, dampingFraction: 0.75)
-        case .collapsed: .spring(response: 0.35, dampingFraction: 0.9)
+        case .collapsed: .smooth(duration: 0.3)
         }
     }
 

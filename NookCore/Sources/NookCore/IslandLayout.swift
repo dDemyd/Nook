@@ -12,7 +12,7 @@ public struct IslandLayout: Equatable, Sendable {
     }
 
     private static let hoverGrowth = CGSize(width: 16, height: 6)
-    private static let expandedSize = CGSize(width: 560, height: 190)
+    private static let expandedSize = CGSize(width: 400, height: 150)
 
     public let geometry: NotchGeometry
 
