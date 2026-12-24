@@ -40,8 +40,8 @@ final class BatteryModule: PresentableModule {
         AnyView(BatteryCompactView(side: side, reading: reading, isLow: activity == .lowBattery))
     }
 
-    func fullView() -> AnyView {
-        AnyView(BatteryFullView(reading: reading))
+    func fullView(_ size: FullViewSize) -> AnyView {
+        AnyView(BatteryFullView(reading: reading, size: size))
     }
 
     /// Система зовёт это при любом изменении заряда, питания или оценки времени.

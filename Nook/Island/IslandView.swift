@@ -81,9 +81,15 @@ private struct ExpandedIslandView: View {
                     .foregroundStyle(.secondary)
             } else {
                 HStack(spacing: 16) {
-                    ForEach(modules, id: \.id) { $0.fullView() }
+                    modules[0].fullView(.main)
+                    ForEach(modules.dropFirst(), id: \.id) { module in
+                        Divider()
+                        module.fullView(.side)
+                    }
                 }
                 .padding(.horizontal, 24)
+                .padding(.top, 6)
+                .padding(.bottom, 14)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

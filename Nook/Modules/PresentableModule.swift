@@ -6,11 +6,18 @@ enum CompactSide {
     case right
 }
 
+enum FullViewSize {
+    /// Главное место раскрытого островка.
+    case main
+    /// Узкая колонка рядом с главным модулем.
+    case side
+}
+
 /// Модуль, который умеет рисовать себя в островке.
 @MainActor
 protocol PresentableModule: IslandModule {
     /// Событие сбоку от чёлки. Место узкое: `IslandLayout.compactSideWidth` на высоту чёлки.
     func compactView(_ side: CompactSide) -> AnyView
     /// Содержимое раскрытого островка.
-    func fullView() -> AnyView
+    func fullView(_ size: FullViewSize) -> AnyView
 }

@@ -24,25 +24,53 @@ struct BatteryCompactView: View {
 
 struct BatteryFullView: View {
     let reading: BatteryReading?
+    let size: FullViewSize
 
     var body: some View {
         if let reading {
-            HStack(spacing: 18) {
-                BatteryGlyph(reading: reading, fillsOnAppear: false)
-                    .frame(width: 72, height: 34)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(reading.level)%")
-                        .font(.system(size: 28, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                    Text(reading.statusText)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+            Group {
+                switch size {
+                case .main: main(reading)
+                case .side: side(reading)
                 }
             }
             .foregroundStyle(.white)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Батарея, \(reading.level)%, \(reading.statusText)")
         }
+    }
+}
+
+private extension BatteryFullView {
+    func main(_ reading: BatteryReading) -> some View {
+        HStack(spacing: 18) {
+            BatteryGlyph(reading: reading, fillsOnAppear: false)
+                .frame(width: 72, height: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(reading.level)%")
+                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                Text(reading.statusText)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    func side(_ reading: BatteryReading) -> some View {
+        VStack(spacing: 5) {
+            BatteryGlyph(reading: reading, fillsOnAppear: false)
+                .frame(width: 42, height: 20)
+            Text("\(reading.level)%")
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+            Text(reading.statusText)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+        }
+        .frame(width: 76)
     }
 }
 
@@ -111,5 +139,7 @@ private extension BatteryReading {
             .units(allowed: [.hours, .minutes], width: .abbreviated)
                 .locale(Locale(identifier: "ru"))
         )
+        // В узкой колонке строка должна переноситься перед временем, а не внутри него.
+        .replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 }
