@@ -42,10 +42,21 @@ public final class ModuleRegistry {
         return module.problem.map { .unavailable(reason: $0) } ?? .active
     }
 
+    /// Работающие модули в постоянном порядке, для раскрытого островка.
+    public var activeModules: [any IslandModule] {
+        ModuleID.allCases
+            .filter { status(of: $0) == .active }
+            .compactMap { modules[$0] }
+    }
+
+    public func module(_ id: ModuleID) -> (any IslandModule)? {
+        modules[id]
+    }
+
     public var compactSlots: CompactSlots? {
-        let activities = modules
-            .filter { status(of: $0.key) == .active }
-            .compactMapValues(\.activity)
+        let activities = Dictionary(uniqueKeysWithValues: activeModules.compactMap { module in
+            module.activity.map { (module.id, $0) }
+        })
         return ActivityArbiter.slots(for: activities)
     }
 

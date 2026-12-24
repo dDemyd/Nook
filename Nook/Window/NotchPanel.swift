@@ -24,12 +24,8 @@ final class NotchPanel: NSPanel {
 
     /// SwiftUI-вид нельзя делать самим `contentView`: тогда он сам управляет размером окна,
     /// спорит с `NotchWindowController`, и AppKit бросает исключение о зацикленной разметке.
-    func embed(_ view: NSView) {
-        let container = NSView(frame: CGRect(origin: .zero, size: frame.size))
-        view.frame = container.bounds
-        view.autoresizingMask = [.width, .height]
-        container.addSubview(view)
-        contentView = container
+    func embed(_ view: NSView, size: CGSize) {
+        contentView = TopCenteredContainer(content: view, contentSize: size)
     }
 
     override var canBecomeKey: Bool { false }
@@ -45,6 +41,38 @@ final class NotchPanel: NSPanel {
             onMouseDown?(convertPoint(toScreen: event.locationInWindow))
         }
         super.sendEvent(event)
+    }
+}
+
+/// Держит содержимое постоянного размера у середины верхнего края, а окно его только
+/// обрезает. Если бы содержимое меняло размер вместе с окном, SwiftUI перерисовал бы
+/// его кадром позже и островок дёргался бы вбок.
+private final class TopCenteredContainer: NSView {
+    private let content: NSView
+    private let contentSize: CGSize
+
+    init(content: NSView, contentSize: CGSize) {
+        self.content = content
+        self.contentSize = contentSize
+        super.init(frame: CGRect(origin: .zero, size: contentSize))
+        addSubview(content)
+        placeContent()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) не поддерживается") }
+
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        placeContent()
+    }
+
+    private func placeContent() {
+        content.frame = CGRect(
+            x: bounds.midX - contentSize.width / 2,
+            y: bounds.maxY - contentSize.height,
+            width: contentSize.width,
+            height: contentSize.height
+        )
     }
 }
 

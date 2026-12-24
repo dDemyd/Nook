@@ -52,6 +52,28 @@ struct IslandLayoutTests {
         }
     }
 
+    @Test func activityWidensIslandOnBothSides() throws {
+        let geometry = try geometry()
+        let layout = IslandLayout(geometry: geometry)
+        let side = IslandLayout.compactSideWidth
+        #expect(layout.metrics(for: .collapsed, showsActivity: true).bodySize
+            == CGSize(width: 185 + side * 2, height: 32))
+        #expect(layout.metrics(for: .expanded, showsActivity: true) == layout.metrics(for: .expanded))
+
+        let point = CGPoint(x: 640, y: 970)
+        #expect(layout.islandContains(point, in: .collapsed, showsActivity: true))
+        #expect(layout.windowFrame(for: .collapsed, showsActivity: true).midX == geometry.notchRect.midX)
+    }
+
+    @Test func noWindowExceedsContentSize() throws {
+        let layout = IslandLayout(geometry: try geometry())
+        for state in states {
+            let size = layout.windowFrame(for: state, showsActivity: true).size
+            #expect(size.width <= IslandLayout.maxWindowSize.width)
+            #expect(size.height <= IslandLayout.maxWindowSize.height)
+        }
+    }
+
     @Test func cursorAtScreenTopHitsIsland() throws {
         let layout = IslandLayout(geometry: try geometry())
         for state in states {

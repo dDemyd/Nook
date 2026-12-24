@@ -3,12 +3,12 @@ import NookCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Модули добавляются сюда по мере готовности, начиная с этапа 3.
-    let registry = ModuleRegistry(modules: [])
+    /// Остальные модули добавляются сюда по мере готовности.
+    let registry = ModuleRegistry(modules: [BatteryModule()])
     private var notchWindowController: NotchWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        notchWindowController = NotchWindowController()
+        notchWindowController = NotchWindowController(registry: registry)
         registry.startEnabledModules()
     }
 

@@ -8,19 +8,21 @@ final class NotchWindowController: NSObject {
     /// За это время пружина успевает успокоиться, и окно можно уменьшить незаметно.
     private static let settleDelay = Duration.milliseconds(700)
 
+    private let registry: ModuleRegistry
     private let panel = NotchPanel()
     private let model = IslandModel()
     private var machine = IslandStateMachine()
     private var outsideClickMonitors: [Any] = []
     private var shrinkTask: Task<Void, Never>?
 
-    override init() {
+    init(registry: ModuleRegistry) {
+        self.registry = registry
         super.init()
-        let view = NotchHostingView(rootView: IslandView(model: model) { [weak self] in
+        let view = NotchHostingView(rootView: IslandView(model: model, registry: registry) { [weak self] in
             self?.send(.click)
         })
         view.onMouseMove = { [weak self] in self?.updateHover() }
-        panel.embed(view)
+        panel.embed(view, size: IslandLayout.maxWindowSize)
         panel.onMouseDown = { [weak self] point in self?.handleMouseDown(at: point) }
 
         NotificationCenter.default.addObserver(
@@ -32,6 +34,20 @@ final class NotchWindowController: NSObject {
             name: NSWorkspace.didWakeNotification, object: nil
         )
         updateScreen()
+        observeActivity()
+    }
+
+    // MARK: - События модулей
+
+    private func observeActivity() {
+        let slots = withObservationTracking {
+            registry.compactSlots
+        } onChange: { [weak self] in
+            // Вызывается до изменения, поэтому новое значение читаем на следующем шаге.
+            Task { @MainActor in self?.observeActivity() }
+        }
+        guard slots != model.slots else { return }
+        render(machine.state, slots: slots, animation: animation(for: .collapsed))
     }
 
     // MARK: - Экран
@@ -46,7 +62,7 @@ final class NotchWindowController: NSObject {
         let layout = IslandLayout(geometry: geometry)
         if model.layout != layout {
             model.layout = layout
-            panel.setFrame(layout.windowFrame(for: machine.state), display: true)
+            panel.setFrame(layout.windowFrame(for: machine.state, showsActivity: model.showsActivity), display: true)
         }
         panel.orderFrontRegardless()
     }
@@ -55,14 +71,17 @@ final class NotchWindowController: NSObject {
 
     private func handleMouseDown(at point: CGPoint) {
         guard let layout = model.layout else { return }
-        send(layout.islandContains(point, in: machine.state) ? .click : .clickOutside)
+        let isInside = layout.islandContains(point, in: machine.state, showsActivity: model.showsActivity)
+        send(isInside ? .click : .clickOutside)
     }
 
     /// Сверяется с положением курсора, а не с типом события: пока окно сжимается,
     /// оно больше островка, а при смене размера AppKit может не прислать вход или выход.
     private func updateHover() {
         guard let layout = model.layout else { return }
-        let isInside = layout.islandContains(NSEvent.mouseLocation, in: machine.state)
+        let isInside = layout.islandContains(
+            NSEvent.mouseLocation, in: machine.state, showsActivity: model.showsActivity
+        )
         send(isInside ? .mouseEntered : .mouseExited)
     }
 
@@ -70,14 +89,15 @@ final class NotchWindowController: NSObject {
         let oldState = machine.state
         machine.handle(event)
         guard machine.state != oldState else { return }
-        apply(machine.state)
+        updateOutsideClickMonitors(isExpanded: machine.state == .expanded)
+        render(machine.state, slots: model.slots, animation: animation(for: machine.state))
     }
 
-    private func apply(_ state: IslandState) {
-        updateOutsideClickMonitors(isExpanded: state == .expanded)
-        resizeWindow(for: state)
-        withAnimation(animation(for: state)) {
+    private func render(_ state: IslandState, slots: CompactSlots?, animation: Animation) {
+        resizeWindow(for: state, showsActivity: slots != nil)
+        withAnimation(animation) {
             model.state = state
+            model.slots = slots
         }
     }
 
@@ -96,12 +116,12 @@ final class NotchWindowController: NSObject {
     // MARK: - Окно
 
     /// Растёт окно до анимации, а сжимается после неё, чтобы не обрезать островок.
-    private func resizeWindow(for state: IslandState) {
+    private func resizeWindow(for state: IslandState, showsActivity: Bool) {
         shrinkTask?.cancel()
         shrinkTask = nil
         guard let layout = model.layout else { return }
 
-        let target = layout.windowFrame(for: state)
+        let target = layout.windowFrame(for: state, showsActivity: showsActivity)
         guard !target.contains(panel.frame) else {
             panel.setFrame(target, display: true)
             return

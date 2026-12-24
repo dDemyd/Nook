@@ -3,25 +3,32 @@ import SwiftUI
 
 struct IslandView: View {
     let model: IslandModel
+    let registry: ModuleRegistry
     let onOpen: () -> Void
 
     var body: some View {
         if let layout = model.layout {
-            island(layout.metrics(for: model.state), notchHeight: layout.geometry.notchRect.height)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            island(
+                layout.metrics(for: model.state, showsActivity: model.showsActivity),
+                notch: layout.geometry.notchRect.size
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
-    private func island(_ metrics: IslandLayout.Metrics, notchHeight: CGFloat) -> some View {
+    private func island(_ metrics: IslandLayout.Metrics, notch: CGSize) -> some View {
         let isExpanded = model.state == .expanded
         let shape = IslandShape(earRadius: metrics.earRadius, bottomRadius: metrics.bottomRadius)
 
         return Color.black
             .overlay {
                 if isExpanded {
-                    ExpandedIslandView()
-                        .padding(.top, notchHeight)
+                    ExpandedIslandView(registry: registry)
+                        .padding(.top, notch.height)
                         .padding(.horizontal, metrics.earRadius)
+                        .transition(.opacity)
+                } else if let slots = model.slots {
+                    CompactIslandView(slots: slots, registry: registry, notchWidth: notch.width)
                         .transition(.opacity)
                 }
             }
@@ -34,6 +41,7 @@ struct IslandView: View {
                     .shadow(color: .black.opacity(isExpanded ? 0.35 : 0), radius: 12, y: 6)
             }
             .frame(width: metrics.outerWidth, height: metrics.bodySize.height)
+            .environment(\.colorScheme, .dark)
             .accessibilityElement(children: isExpanded ? .contain : .ignore)
             .accessibilityLabel("Островок Nook")
             .accessibilityAddTraits(isExpanded ? [] : .isButton)
@@ -41,16 +49,43 @@ struct IslandView: View {
     }
 }
 
-/// Место для полных видов модулей, они появятся на следующих этапах.
-private struct ExpandedIslandView: View {
+/// События по бокам чёлки. Середина пустая: там сама чёлка.
+private struct CompactIslandView: View {
+    let slots: CompactSlots
+    let registry: ModuleRegistry
+    let notchWidth: CGFloat
+
     var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "square.grid.2x2")
-                .font(.title2)
-            Text("Здесь появятся модули")
-                .font(.callout)
+        HStack(spacing: notchWidth) {
+            side(.left, of: slots.left)
+            side(.right, of: slots.right)
         }
-        .foregroundStyle(.white.opacity(0.7))
+    }
+
+    private func side(_ side: CompactSide, of id: ModuleID) -> some View {
+        (registry.module(id) as? any PresentableModule)?
+            .compactView(side)
+            .frame(width: IslandLayout.compactSideWidth)
+    }
+}
+
+private struct ExpandedIslandView: View {
+    let registry: ModuleRegistry
+
+    var body: some View {
+        let modules = registry.activeModules.compactMap { $0 as? any PresentableModule }
+        Group {
+            if modules.isEmpty {
+                Text("Нет включённых модулей")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 16) {
+                    ForEach(modules, id: \.id) { $0.fullView() }
+                }
+                .padding(.horizontal, 24)
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

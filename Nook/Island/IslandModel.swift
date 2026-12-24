@@ -5,5 +5,8 @@ import Observation
 @MainActor @Observable
 final class IslandModel {
     var state: IslandState = .collapsed
+    var slots: CompactSlots?
     var layout: IslandLayout?
+
+    var showsActivity: Bool { slots != nil }
 }

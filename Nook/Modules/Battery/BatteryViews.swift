@@ -1,0 +1,115 @@
+import NookCore
+import SwiftUI
+
+struct BatteryCompactView: View {
+    let side: CompactSide
+    let reading: BatteryReading?
+    let isLow: Bool
+
+    var body: some View {
+        if let reading {
+            switch side {
+            case .left:
+                BatteryGlyph(reading: reading, fillsOnAppear: !isLow)
+                    .frame(width: 28, height: 13)
+            case .right:
+                Text("\(reading.level)%")
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(reading.tint)
+            }
+        }
+    }
+}
+
+struct BatteryFullView: View {
+    let reading: BatteryReading?
+
+    var body: some View {
+        if let reading {
+            HStack(spacing: 18) {
+                BatteryGlyph(reading: reading, fillsOnAppear: false)
+                    .frame(width: 72, height: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(reading.level)%")
+                        .font(.system(size: 28, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Text(reading.statusText)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .foregroundStyle(.white)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Батарея, \(reading.level)%, \(reading.statusText)")
+        }
+    }
+}
+
+/// Батарейка с точным уровнем: системный символ умеет только шаги по 25%.
+private struct BatteryGlyph: View {
+    let reading: BatteryReading
+    /// Плавно заполнить от нуля при появлении, для подключения зарядки.
+    let fillsOnAppear: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isFilled = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let height = proxy.size.height
+            let inset = max(1.5, height * 0.12)
+            let body = CGSize(width: proxy.size.width - height * 0.22, height: height)
+            let level = isFilled || !fillsOnAppear ? CGFloat(reading.level) / 100 : 0
+
+            HStack(spacing: height * 0.08) {
+                RoundedRectangle(cornerRadius: height * 0.3, style: .continuous)
+                    .strokeBorder(.white.opacity(0.45), lineWidth: max(1, height * 0.06))
+                    .overlay(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: height * 0.2, style: .continuous)
+                            .fill(reading.tint)
+                            .frame(width: max(inset, (body.width - inset * 2) * level))
+                            .padding(inset)
+                    }
+                    .overlay {
+                        if reading.isPluggedIn {
+                            Image(systemName: "bolt.fill")
+                                .font(.system(size: height * 0.62, weight: .bold))
+                                .foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.6), radius: 1)
+                        }
+                    }
+                    .frame(width: body.width)
+                Capsule()
+                    .fill(.white.opacity(0.45))
+                    .frame(width: height * 0.14, height: height * 0.36)
+            }
+        }
+        .onAppear {
+            guard fillsOnAppear else { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.9)) { isFilled = true }
+        }
+    }
+}
+
+private extension BatteryReading {
+    var tint: Color {
+        if isPluggedIn { return .green }
+        return level <= BatteryAlerts.lowThresholds.max() ?? 0 ? .red : .white
+    }
+
+    var statusText: String {
+        if isCharging {
+            return minutesRemaining.map { "До полной \(Self.format(minutes: $0))" } ?? "Заряжается"
+        }
+        if isPluggedIn { return level >= 100 ? "Заряжена" : "Подключена к сети" }
+        return minutesRemaining.map { "Осталось \(Self.format(minutes: $0))" } ?? "От батареи"
+    }
+
+    static func format(minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(
+            .units(allowed: [.hours, .minutes], width: .abbreviated)
+                .locale(Locale(identifier: "ru"))
+        )
+    }
+}

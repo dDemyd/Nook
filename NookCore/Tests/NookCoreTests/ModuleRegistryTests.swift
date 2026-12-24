@@ -75,6 +75,7 @@ struct ModuleRegistryTests {
         #expect(registry.status(of: .calendar) == .unavailable(reason: "Нет доступа"))
         #expect(registry.status(of: .nowPlaying) == .active)
         #expect(registry.compactSlots == CompactSlots(left: .nowPlaying, right: .nowPlaying))
+        #expect(registry.activeModules.map(\.id) == [.nowPlaying])
     }
 
     @Test func disabledModuleLeavesIsland() {

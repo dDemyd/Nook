@@ -13,6 +13,18 @@ public struct IslandLayout: Equatable, Sendable {
 
     private static let hoverGrowth = CGSize(width: 16, height: 6)
     private static let expandedSize = CGSize(width: 400, height: 150)
+    private static let expandedEarRadius: CGFloat = 12
+    /// Место вокруг раскрытого островка под отскок пружины и тень.
+    private static let expandedMargin = CGSize(width: 32, height: 40)
+
+    /// Ширина места под событие с каждой стороны чёлки.
+    public static let compactSideWidth: CGFloat = 52
+
+    /// Размер окна в раскрытом виде, больше оно не бывает.
+    public static let maxWindowSize = CGSize(
+        width: expandedSize.width + (expandedEarRadius + expandedMargin.width) * 2,
+        height: expandedSize.height + expandedMargin.height
+    )
 
     public let geometry: NotchGeometry
 
@@ -20,41 +32,42 @@ public struct IslandLayout: Equatable, Sendable {
         self.geometry = geometry
     }
 
-    public func metrics(for state: IslandState) -> Metrics {
-        let notch = geometry.notchRect.size
+    /// - Parameter showsActivity: по бокам чёлки показано событие модуля.
+    public func metrics(for state: IslandState, showsActivity: Bool = false) -> Metrics {
+        var idle = geometry.notchRect.size
+        if showsActivity { idle.width += Self.compactSideWidth * 2 }
         switch state {
         case .collapsed:
-            return Metrics(bodySize: notch, earRadius: 0, bottomRadius: 12)
+            return Metrics(bodySize: idle, earRadius: 0, bottomRadius: 12)
         case .hovering:
             let size = CGSize(
-                width: notch.width + Self.hoverGrowth.width,
-                height: notch.height + Self.hoverGrowth.height
+                width: idle.width + Self.hoverGrowth.width,
+                height: idle.height + Self.hoverGrowth.height
             )
             // Та же форма, что в покое, только крупнее: уголки у края экрана при таком
             // малом росте выглядят как стекающая капля.
             return Metrics(bodySize: size, earRadius: 0, bottomRadius: 13)
         case .expanded:
-            return Metrics(bodySize: Self.expandedSize, earRadius: 12, bottomRadius: 28)
+            return Metrics(bodySize: Self.expandedSize, earRadius: Self.expandedEarRadius, bottomRadius: 28)
         }
     }
 
     /// Окно не больше, чем нужно: лишняя площадь мешала бы кликать по меню-бару.
-    /// Запас оставлен на отскок пружины и тень. AppKit округляет координаты окна до
+    /// AppKit округляет координаты окна до
     /// целых, поэтому расширяем до них сами: иначе центр сдвигался бы между состояниями.
-    public func windowFrame(for state: IslandState) -> CGRect {
-        // В покое окно сразу размером с наведение. Если менять его в момент наведения,
-        // содержимое на один кадр остаётся на старом месте и островок дёргается.
-        let metrics = metrics(for: state == .collapsed ? .hovering : state)
-        let margin = state == .expanded ? CGSize(width: 32, height: 40) : .zero
-        return topCentered(CGSize(
-            width: metrics.outerWidth + margin.width * 2,
-            height: metrics.bodySize.height + margin.height
-        )).integral
+    public func windowFrame(for state: IslandState, showsActivity: Bool = false) -> CGRect {
+        // В покое окно сразу размером с наведение, чтобы не менять его под курсором.
+        let size = state == .expanded
+            ? Self.maxWindowSize
+            : metrics(for: .hovering, showsActivity: showsActivity).bodySize
+        return topCentered(size).integral
     }
 
     /// Попадает ли точка в сам островок, а не в прозрачный запас окна.
-    public func islandContains(_ point: CGPoint, in state: IslandState) -> Bool {
-        var rect = topCentered(metrics(for: state).bodySize)
+    public func islandContains(
+        _ point: CGPoint, in state: IslandState, showsActivity: Bool = false
+    ) -> Bool {
+        var rect = topCentered(metrics(for: state, showsActivity: showsActivity).bodySize)
         // Курсор, прижатый к верху экрана, имеет y == maxY, а CGRect.contains
         // верхнюю границу не включает.
         rect.size.height += 1
