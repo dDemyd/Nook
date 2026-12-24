@@ -1,0 +1,23 @@
+// Общие настройки сборки приложения.
+PRODUCT_NAME = Nook
+PRODUCT_BUNDLE_IDENTIFIER = app.nook.Nook
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = macosx
+// Чёлка есть только у MacBook с Apple Silicon.
+ARCHS = arm64
+MACOSX_DEPLOYMENT_TARGET = 14.0
+SWIFT_VERSION = 6.0
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_LSUIElement = YES
+ENABLE_HARDENED_RUNTIME = YES
+// Sandbox выключен: универсальному провайдеру музыки нужно запускать /usr/bin/perl.
+ENABLE_APP_SANDBOX = NO
+
+// Без сертификата подпись ad-hoc. Свою команду укажите в Signing.local.xcconfig
+// (образец: Signing.example.xcconfig), иначе разрешения macOS слетают после пересборки.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Signing.local.xcconfig"

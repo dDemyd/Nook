@@ -1,0 +1,4 @@
+// Скопируйте в Signing.local.xcconfig и впишите Team ID.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM = XXXXXXXXXX
