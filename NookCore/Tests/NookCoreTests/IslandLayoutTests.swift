@@ -1,0 +1,63 @@
+import CoreGraphics
+import Testing
+@testable import NookCore
+
+struct IslandLayoutTests {
+    private let states: [IslandState] = [.collapsed, .hovering, .expanded]
+
+    private func geometry(origin: CGPoint = .zero) throws -> NotchGeometry {
+        try #require(NotchGeometry(
+            screenFrame: CGRect(origin: origin, size: CGSize(width: 1512, height: 982)),
+            topInset: 32, leftWidth: 663.5, rightWidth: 663.5
+        ))
+    }
+
+    @Test func notchRectOnBuiltInScreen() throws {
+        #expect(try geometry().notchRect == CGRect(x: 663.5, y: 950, width: 185, height: 32))
+    }
+
+    @Test func notchRectFollowsScreenOrigin() throws {
+        let rect = try geometry(origin: CGPoint(x: -1512, y: 200)).notchRect
+        #expect(rect == CGRect(x: -848.5, y: 1150, width: 185, height: 32))
+    }
+
+    @Test func screenWithoutNotchHasNoGeometry() {
+        let frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        #expect(NotchGeometry(screenFrame: frame, topInset: 0, leftWidth: nil, rightWidth: nil) == nil)
+        #expect(NotchGeometry(screenFrame: frame, topInset: 32, leftWidth: nil, rightWidth: nil) == nil)
+        #expect(NotchGeometry(screenFrame: frame, topInset: 32, leftWidth: 960, rightWidth: 960) == nil)
+    }
+
+    @Test func collapsedWindowCoversOnlyNotch() throws {
+        let frame = IslandLayout(geometry: try geometry()).windowFrame(for: .collapsed)
+        #expect(frame == CGRect(x: 663, y: 950, width: 186, height: 32))
+    }
+
+    /// Иначе островок прыгал бы при смене размера окна.
+    @Test func windowKeepsTopCenterInEveryState() throws {
+        let geometry = try geometry(origin: CGPoint(x: 300, y: -50))
+        let layout = IslandLayout(geometry: geometry)
+        for state in states {
+            let frame = layout.windowFrame(for: state)
+            #expect(frame.midX == geometry.notchRect.midX)
+            #expect(frame == frame.integral)
+            #expect(frame.maxY == geometry.screenFrame.maxY)
+            #expect(frame.width >= layout.metrics(for: state).outerWidth)
+        }
+    }
+
+    @Test func cursorAtScreenTopHitsIsland() throws {
+        let layout = IslandLayout(geometry: try geometry())
+        for state in states {
+            #expect(layout.islandContains(CGPoint(x: 756, y: 982), in: state))
+        }
+    }
+
+    @Test func pointBesideNotchHitsOnlyExpandedIsland() throws {
+        let layout = IslandLayout(geometry: try geometry())
+        let point = CGPoint(x: 640, y: 970)
+        #expect(!layout.islandContains(point, in: .collapsed))
+        #expect(!layout.islandContains(point, in: .hovering))
+        #expect(layout.islandContains(point, in: .expanded))
+    }
+}

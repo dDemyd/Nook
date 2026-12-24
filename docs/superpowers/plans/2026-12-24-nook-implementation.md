@@ -2,7 +2,7 @@
 
 Дата: 2026-12-24
 Основа: [спецификация](../specs/2026-12-24-nook-design.md)
-Статус: согласован 2026-12-24, этап 0 завершён
+Статус: согласован 2026-12-24, этап 0 завершён, этап 1 завершён
 
 ## 1. Что проверено на этом Mac
 
@@ -76,11 +76,11 @@ enum ModuleStatus: Equatable { case active, disabled, unavailable(reason: String
 Если не работает, этап 5 ограничивается AppleScript, как предусмотрено спекой.
 
 ### Этап 1. Каркас
-- [ ] `IslandStateMachine`: `collapsed / hovering / expanded`; события `mouseEntered`, `mouseExited`, `click`, `clickOutside`, `dragEntered`, `dragExited`, `screenLost`.
-- [ ] `NotchGeometry`: прямоугольник чёлки из параметров экрана.
-- [ ] `NotchWindowController`: `NSPanel` без рамки, не забирает фокус, выше меню-бара, на всех Spaces и поверх полноэкранных окон.
-- [ ] Форма островка, пружинная анимация, учёт «Уменьшить движение».
-- [ ] `LSUIElement`, меню-бар: «Настройки», «Выйти».
+- [x] `IslandStateMachine`: `collapsed / hovering / expanded`; события `mouseEntered`, `mouseExited`, `click`, `clickOutside`, `dragEntered`, `dragExited`, `screenLost`.
+- [x] `NotchGeometry`: прямоугольник чёлки из параметров экрана.
+- [x] `NotchWindowController`: `NSPanel` без рамки, не забирает фокус, выше меню-бара, на всех Spaces и поверх полноэкранных окон.
+- [x] Форма островка, пружинная анимация, учёт «Уменьшить движение».
+- [x] `LSUIElement`, меню-бар: «Настройки», «Выйти».
 
 **Тесты:** все переходы автомата, геометрия с чёлкой и без.
 **Вручную:** островок совпадает с чёлкой; меню-бар рядом кликается; фокус не теряется; Spaces, полный экран, сон, внешний монитор.

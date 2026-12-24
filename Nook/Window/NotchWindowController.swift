@@ -1,0 +1,150 @@
+import AppKit
+import NookCore
+import SwiftUI
+
+/// Держит панель на чёлке и переводит события мыши и экрана в состояния островка.
+@MainActor
+final class NotchWindowController: NSObject {
+    /// За это время пружина успевает успокоиться, и окно можно уменьшить незаметно.
+    private static let settleDelay = Duration.milliseconds(700)
+
+    private let panel = NotchPanel()
+    private let model = IslandModel()
+    private var machine = IslandStateMachine()
+    private var outsideClickMonitors: [Any] = []
+    private var shrinkTask: Task<Void, Never>?
+
+    override init() {
+        super.init()
+        let view = NotchHostingView(rootView: IslandView(model: model) { [weak self] in
+            self?.send(.click)
+        })
+        view.onHover = { [weak self] _ in self?.updateHover() }
+        panel.contentView = view
+        panel.onMouseDown = { [weak self] point in self?.handleMouseDown(at: point) }
+
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateScreen),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(updateScreen),
+            name: NSWorkspace.didWakeNotification, object: nil
+        )
+        updateScreen()
+    }
+
+    // MARK: - Экран
+
+    @objc private func updateScreen() {
+        guard let geometry = NSScreen.screens.lazy.compactMap(NotchGeometry.init(screen:)).first else {
+            send(.screenLost)
+            panel.orderOut(nil)
+            model.layout = nil
+            return
+        }
+        let layout = IslandLayout(geometry: geometry)
+        if model.layout != layout {
+            model.layout = layout
+            panel.setFrame(layout.windowFrame(for: machine.state), display: true)
+        }
+        panel.orderFrontRegardless()
+    }
+
+    // MARK: - События
+
+    private func handleMouseDown(at point: CGPoint) {
+        guard let layout = model.layout else { return }
+        send(layout.islandContains(point, in: machine.state) ? .click : .clickOutside)
+    }
+
+    /// Сверяется с положением курсора, а не с типом события: пока окно сжимается,
+    /// оно больше островка, а при смене размера AppKit может не прислать вход или выход.
+    private func updateHover() {
+        guard let layout = model.layout else { return }
+        let isInside = layout.islandContains(NSEvent.mouseLocation, in: machine.state)
+        send(isInside ? .mouseEntered : .mouseExited)
+    }
+
+    private func send(_ event: IslandEvent) {
+        let oldState = machine.state
+        machine.handle(event)
+        guard machine.state != oldState else { return }
+        apply(machine.state)
+    }
+
+    private func apply(_ state: IslandState) {
+        updateOutsideClickMonitors(isExpanded: state == .expanded)
+        resizeWindow(for: state)
+        withAnimation(animation(for: state)) {
+            model.state = state
+        }
+    }
+
+    private func animation(for state: IslandState) -> Animation {
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            return .easeOut(duration: 0.12)
+        }
+        return switch state {
+        case .hovering: .spring(response: 0.3, dampingFraction: 0.6)
+        case .expanded: .spring(response: 0.4, dampingFraction: 0.75)
+        case .collapsed: .spring(response: 0.35, dampingFraction: 0.9)
+        }
+    }
+
+    // MARK: - Окно
+
+    /// Растёт окно до анимации, а сжимается после неё, чтобы не обрезать островок.
+    private func resizeWindow(for state: IslandState) {
+        shrinkTask?.cancel()
+        shrinkTask = nil
+        guard let layout = model.layout else { return }
+
+        let target = layout.windowFrame(for: state)
+        guard !target.contains(panel.frame) else {
+            panel.setFrame(target, display: true)
+            return
+        }
+        shrinkTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.settleDelay)
+            guard !Task.isCancelled, let self else { return }
+            panel.setFrame(target, display: true)
+            updateHover()
+        }
+    }
+
+    // MARK: - Клик вне островка
+
+    private func updateOutsideClickMonitors(isExpanded: Bool) {
+        guard isExpanded else {
+            outsideClickMonitors.forEach(NSEvent.removeMonitor)
+            outsideClickMonitors = []
+            return
+        }
+        guard outsideClickMonitors.isEmpty else { return }
+
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        let global = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
+            MainActor.assumeIsolated { self?.send(.clickOutside) }
+        }
+        // Глобальный монитор не видит кликов по окнам самого Nook, например по настройкам.
+        let local = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+            MainActor.assumeIsolated {
+                if let self, event.window !== self.panel { self.send(.clickOutside) }
+            }
+            return event
+        }
+        outsideClickMonitors = [global, local].compactMap { $0 }
+    }
+}
+
+private extension NotchGeometry {
+    init?(screen: NSScreen) {
+        self.init(
+            screenFrame: screen.frame,
+            topInset: screen.safeAreaInsets.top,
+            leftWidth: screen.auxiliaryTopLeftArea?.width,
+            rightWidth: screen.auxiliaryTopRightArea?.width
+        )
+    }
+}

@@ -1,0 +1,9 @@
+import NookCore
+import Observation
+
+/// То, что рисует `IslandView`. Меняет только `NotchWindowController`.
+@MainActor @Observable
+final class IslandModel {
+    var state: IslandState = .collapsed
+    var layout: IslandLayout?
+}

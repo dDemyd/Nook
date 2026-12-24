@@ -1,0 +1,71 @@
+import AppKit
+import SwiftUI
+
+/// Прозрачная панель поверх меню-бара, которая не забирает фокус у активного приложения.
+final class NotchPanel: NSPanel {
+    var onMouseDown: ((CGPoint) -> Void)?
+
+    init() {
+        super.init(
+            contentRect: .zero,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    /// AppKit по умолчанию сдвигает окна под меню-бар.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        frameRect
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown {
+            onMouseDown?(convertPoint(toScreen: event.locationInWindow))
+        }
+        super.sendEvent(event)
+    }
+}
+
+/// Содержимое панели: сообщает о наведении и принимает первый клик без активации.
+final class NotchHostingView<Content: View>: NSHostingView<Content> {
+    var onHover: ((Bool) -> Void)?
+
+    required init(rootView: Content) {
+        super.init(rootView: rootView)
+        // Размер окна задаёт контроллер, а отступ под чёлку здесь не нужен.
+        sizingOptions = []
+        safeAreaRegions = []
+        addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self
+        ))
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) не поддерживается") }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        onHover?(true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        onHover?(false)
+    }
+}
