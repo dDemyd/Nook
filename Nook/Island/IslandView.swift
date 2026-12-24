@@ -100,15 +100,17 @@ private struct ExpandedIslandView: View {
             }
         }
         .padding(.top, notchHeight)
+        .padding(.horizontal, 24)
         .overlay(alignment: .topLeading) {
             PageSwitcher(pages: pages.map(\.id), selected: main?.id) { model.page = $0 }
                 .frame(height: notchHeight)
+                .padding(.leading, 12)
         }
-        .padding(.horizontal, 24)
     }
 }
 
 /// Значки страниц слева от чёлки: это место в раскрытом островке иначе пустует.
+/// До чёлки там около 107 точек, четыре значка занимают их почти целиком.
 private struct PageSwitcher: View {
     let pages: [ModuleID]
     let selected: ModuleID?
@@ -116,13 +118,13 @@ private struct PageSwitcher: View {
 
     var body: some View {
         if pages.count > 1 {
-            HStack(spacing: 2) {
+            HStack(spacing: 1) {
                 ForEach(pages, id: \.self) { id in
                     Button { onSelect(id) } label: {
                         Image(systemName: id.symbol)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white.opacity(id == selected ? 1 : 0.4))
-                            .frame(width: 26, height: 22)
+                            .frame(width: 22, height: 20)
                             .background(.white.opacity(id == selected ? 0.15 : 0), in: .capsule)
                             .contentShape(.capsule)
                     }

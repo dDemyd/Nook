@@ -66,6 +66,12 @@ private struct ModuleRow: View {
             }
         }
         .disabled(status == nil)
+        if let url = (registry.module(id) as? any PresentableModule)?.problemSettingsURL, registry.isEnabled(id) {
+            LabeledContent("Разрешите доступ в системных настройках") {
+                Button("Открыть…") { NSWorkspace.shared.open(url) }
+            }
+            .font(.caption)
+        }
     }
 
     @ViewBuilder

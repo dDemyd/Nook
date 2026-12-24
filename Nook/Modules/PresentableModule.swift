@@ -20,10 +20,16 @@ protocol PresentableModule: IslandModule {
     /// Занимает главное место раскрытого островка; между такими модулями переключаются.
     /// Остальные всегда видны узкой колонкой сбоку.
     var isPage: Bool { get }
+    /// Раздел системных настроек, где можно исправить `problem`.
+    var problemSettingsURL: URL? { get }
     /// Событие сбоку от чёлки. Место узкое: `IslandLayout.compactSideWidth` на высоту чёлки.
     func compactView(_ side: CompactSide) -> AnyView
     /// Содержимое раскрытого островка.
     func fullView(_ size: FullViewSize) -> AnyView
+}
+
+extension PresentableModule {
+    var problemSettingsURL: URL? { nil }
 }
 
 /// Модуль, который принимает файлы, перетащенные на островок.
