@@ -7,6 +7,16 @@ enum CompactSide {
     case right
 }
 
+/// Где модуль находится в раскрытом островке.
+enum ModulePlacement {
+    /// Занимает главное место; между такими модулями переключаются.
+    case page
+    /// Всегда виден узкой колонкой сбоку.
+    case sidebar
+    /// Показывает события только в свёрнутом островке.
+    case compactOnly
+}
+
 enum FullViewSize {
     /// Главное место раскрытого островка.
     case main
@@ -17,9 +27,7 @@ enum FullViewSize {
 /// Модуль, который умеет рисовать себя в островке.
 @MainActor
 protocol PresentableModule: IslandModule {
-    /// Занимает главное место раскрытого островка; между такими модулями переключаются.
-    /// Остальные всегда видны узкой колонкой сбоку.
-    var isPage: Bool { get }
+    var placement: ModulePlacement { get }
     /// Раздел системных настроек, где можно исправить `problem`.
     var problemSettingsURL: URL? { get }
     /// Событие сбоку от чёлки. Место узкое: `IslandLayout.compactSideWidth` на высоту чёлки.
@@ -40,4 +48,21 @@ protocol FileDropReceiver: PresentableModule {
     func canReceive(_ pasteboard: NSPasteboard) -> Bool
     /// `false`, если принимать оказалось нечего.
     func receive(_ pasteboard: NSPasteboard) -> Bool
+}
+
+/// Устройства, о работе которых пользователь должен знать.
+enum DeviceInUse {
+    case camera
+    case microphone
+
+    var symbol: String { self == .camera ? "video.fill" : "mic.fill" }
+    /// Как у точек самой macOS.
+    var color: Color { self == .camera ? .green : .orange }
+    var label: String { self == .camera ? "Камера включена" : "Микрофон включён" }
+}
+
+/// Модуль, который знает, какие устройства сейчас работают.
+@MainActor
+protocol DeviceUsageProvider: PresentableModule {
+    var devicesInUse: Set<DeviceInUse> { get }
 }

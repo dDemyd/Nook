@@ -97,7 +97,7 @@ final class NotchWindowController: NSObject {
     /// Открывает то, что было видно в свёрнутом островке; иначе остаётся прошлая страница.
     private func openShownPage() {
         guard let id = model.slots?.left,
-              (registry.module(id) as? any PresentableModule)?.isPage == true else { return }
+              (registry.module(id) as? any PresentableModule)?.placement == .page else { return }
         model.page = id
     }
 

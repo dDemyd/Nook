@@ -11,7 +11,7 @@ final class NowPlayingModule: PresentableModule {
     private nonisolated static let artworkPixels = 160
 
     let id = ModuleID.nowPlaying
-    let isPage = true
+    let placement = ModulePlacement.page
     let problem: String? = nil
     private(set) var notice: String?
     private(set) var activity: IslandActivity?

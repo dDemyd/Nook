@@ -19,7 +19,7 @@ extension ModuleID {
         case .battery: "Зарядка и предупреждение о низком заряде"
         case .shelf: "Временное место для файлов"
         case .calendar: "Ближайшие события на сегодня"
-        case .systemIndicators: "Громкость, яркость, микрофон и камера"
+        case .systemIndicators: "Громкость, яркость, наушники, микрофон и камера"
         }
     }
 

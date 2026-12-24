@@ -9,7 +9,7 @@ final class ShelfModule: PresentableModule, FileDropReceiver {
     nonisolated static let thumbnailSize: CGFloat = 48
 
     let id = ModuleID.shelf
-    let isPage = true
+    let placement = ModulePlacement.page
     let problem: String? = nil
     let activity: IslandActivity? = nil
     var isDropTargeted = false

@@ -15,7 +15,7 @@ final class CalendarModule: PresentableModule {
     ]
 
     let id = ModuleID.calendar
-    let isPage = true
+    let placement = ModulePlacement.page
     let activity: IslandActivity? = nil
     private(set) var problem: String?
     /// Все события дня. Закончившиеся отсеивает вид: он обновляется каждую минуту.

@@ -40,11 +40,50 @@ struct IslandView: View {
                     .shadow(color: .black.opacity(isExpanded ? 0.35 : 0), radius: 12, y: 6)
             }
             .frame(width: metrics.outerWidth, height: metrics.bodySize.height)
+            .overlay(alignment: .topTrailing) { deviceDot(notchHeight: notch.height) }
             .environment(\.colorScheme, .dark)
             .accessibilityElement(children: isExpanded ? .contain : .ignore)
             .accessibilityLabel("Островок Nook")
             .accessibilityAddTraits(isExpanded ? [] : .isButton)
             .accessibilityAction { onOpen() }
+    }
+}
+
+private extension IslandView {
+    /// Точка вплотную к чёлке: на ней самой пикселей нет. При наведении островок
+    /// занимает это место, а в раскрытом виде устройства показаны значками.
+    @ViewBuilder
+    func deviceDot(notchHeight: CGFloat) -> some View {
+        let devices = registry.devicesInUse
+        if let device = devices.contains(.camera) ? .camera : devices.first {
+            Circle()
+                .fill(device.color)
+                .frame(width: 5, height: 5)
+                .frame(height: notchHeight)
+                .offset(x: 7)
+                .opacity(model.state == .collapsed ? 1 : 0)
+        }
+    }
+}
+
+private extension ModuleRegistry {
+    var devicesInUse: Set<DeviceInUse> {
+        activeModules.lazy.compactMap { $0 as? any DeviceUsageProvider }.first?.devicesInUse ?? []
+    }
+}
+
+private struct DevicesInUseView: View {
+    let devices: Set<DeviceInUse>
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach([DeviceInUse.camera, .microphone].filter(devices.contains), id: \.self) { device in
+                Image(systemName: device.symbol)
+                    .foregroundStyle(device.color)
+                    .accessibilityLabel(device.label)
+            }
+        }
+        .font(.system(size: 11, weight: .semibold))
     }
 }
 
@@ -75,9 +114,10 @@ private struct ExpandedIslandView: View {
 
     var body: some View {
         let modules = registry.activeModules.compactMap { $0 as? any PresentableModule }
-        let pages = modules.filter(\.isPage)
+        let pages = modules.filter { $0.placement == .page }
+        let sidebar = modules.filter { $0.placement == .sidebar }
         // Без единой страницы главное место достаётся первому из боковых модулей.
-        let main = pages.first { $0.id == model.page } ?? pages.first ?? modules.first
+        let main = pages.first { $0.id == model.page } ?? pages.first ?? sidebar.first
 
         Group {
             if let main {
@@ -85,7 +125,7 @@ private struct ExpandedIslandView: View {
                     main.fullView(.main)
                         .id(main.id)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    ForEach(modules.filter { !$0.isPage && $0.id != main.id }, id: \.id) { module in
+                    ForEach(sidebar.filter { $0.id != main.id }, id: \.id) { module in
                         Divider()
                         module.fullView(.side)
                     }
@@ -93,7 +133,7 @@ private struct ExpandedIslandView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 14)
             } else {
-                Text("Нет включённых модулей")
+                Text("Здесь пока нечего показать")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -105,6 +145,11 @@ private struct ExpandedIslandView: View {
             PageSwitcher(pages: pages.map(\.id), selected: main?.id) { model.page = $0 }
                 .frame(height: notchHeight)
                 .padding(.leading, 12)
+        }
+        .overlay(alignment: .topTrailing) {
+            DevicesInUseView(devices: registry.devicesInUse)
+                .frame(height: notchHeight)
+                .padding(.trailing, 20)
         }
     }
 }
