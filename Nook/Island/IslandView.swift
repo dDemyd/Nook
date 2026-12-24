@@ -23,8 +23,7 @@ struct IslandView: View {
         return Color.black
             .overlay {
                 if isExpanded {
-                    ExpandedIslandView(registry: registry)
-                        .padding(.top, notch.height)
+                    ExpandedIslandView(model: model, registry: registry, notchHeight: notch.height)
                         .padding(.horizontal, metrics.earRadius)
                         .transition(.opacity)
                 } else if let slots = model.slots {
@@ -70,28 +69,68 @@ private struct CompactIslandView: View {
 }
 
 private struct ExpandedIslandView: View {
+    let model: IslandModel
     let registry: ModuleRegistry
+    let notchHeight: CGFloat
 
     var body: some View {
         let modules = registry.activeModules.compactMap { $0 as? any PresentableModule }
+        let pages = modules.filter(\.isPage)
+        // Без единой страницы главное место достаётся первому из боковых модулей.
+        let main = pages.first { $0.id == model.page } ?? pages.first ?? modules.first
+
         Group {
-            if modules.isEmpty {
-                Text("Нет включённых модулей")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else {
+            if let main {
                 HStack(spacing: 16) {
-                    modules[0].fullView(.main)
-                    ForEach(modules.dropFirst(), id: \.id) { module in
+                    main.fullView(.main)
+                        .id(main.id)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ForEach(modules.filter { !$0.isPage && $0.id != main.id }, id: \.id) { module in
                         Divider()
                         module.fullView(.side)
                     }
                 }
-                .padding(.horizontal, 24)
                 .padding(.top, 6)
                 .padding(.bottom, 14)
+            } else {
+                Text("Нет включённых модулей")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, notchHeight)
+        .overlay(alignment: .topLeading) {
+            PageSwitcher(pages: pages.map(\.id), selected: main?.id) { model.page = $0 }
+                .frame(height: notchHeight)
+        }
+        .padding(.horizontal, 24)
+    }
+}
+
+/// Значки страниц слева от чёлки: это место в раскрытом островке иначе пустует.
+private struct PageSwitcher: View {
+    let pages: [ModuleID]
+    let selected: ModuleID?
+    let onSelect: (ModuleID) -> Void
+
+    var body: some View {
+        if pages.count > 1 {
+            HStack(spacing: 2) {
+                ForEach(pages, id: \.self) { id in
+                    Button { onSelect(id) } label: {
+                        Image(systemName: id.symbol)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.white.opacity(id == selected ? 1 : 0.4))
+                            .frame(width: 26, height: 22)
+                            .background(.white.opacity(id == selected ? 0.15 : 0), in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .accessibilityLabel(id.title)
+                    .accessibilityAddTraits(id == selected ? .isSelected : [])
+                }
+            }
+            .buttonStyle(.plain)
+        }
     }
 }

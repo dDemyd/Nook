@@ -16,6 +16,9 @@ enum FullViewSize {
 /// Модуль, который умеет рисовать себя в островке.
 @MainActor
 protocol PresentableModule: IslandModule {
+    /// Занимает главное место раскрытого островка; между такими модулями переключаются.
+    /// Остальные всегда видны узкой колонкой сбоку.
+    var isPage: Bool { get }
     /// Событие сбоку от чёлки. Место узкое: `IslandLayout.compactSideWidth` на высоту чёлки.
     func compactView(_ side: CompactSide) -> AnyView
     /// Содержимое раскрытого островка.

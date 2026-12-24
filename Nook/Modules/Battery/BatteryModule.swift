@@ -8,6 +8,7 @@ final class BatteryModule: PresentableModule {
     private static let alertDuration = Duration.seconds(3)
 
     let id = ModuleID.battery
+    let isPage = false
     private(set) var problem: String?
     private(set) var activity: IslandActivity?
     private(set) var reading: BatteryReading?

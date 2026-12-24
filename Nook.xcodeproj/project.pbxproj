@@ -66,6 +66,7 @@
 				A00000000000000000000006 /* Sources */,
 				A00000000000000000000005 /* Frameworks */,
 				A00000000000000000000007 /* Resources */,
+				A0000000000000000000001A /* Адаптер MediaRemote */,
 			);
 			buildRules = (
 			);
@@ -121,6 +122,24 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A0000000000000000000001A /* Адаптер MediaRemote */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Адаптер MediaRemote";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/zsh;
+			shellScript = "\"$SRCROOT/scripts/embed-adapter.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A00000000000000000000006 /* Sources */ = {

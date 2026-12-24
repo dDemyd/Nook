@@ -13,6 +13,9 @@ ALWAYS_SEARCH_USER_PATHS = NO
 
 GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_KEY_LSUIElement = YES
+// AppleScript нужен, только если универсальный источник музыки перестал работать.
+INFOPLIST_KEY_NSAppleEventsUsageDescription = Nook показывает, что играет в Музыке и Spotify, и переключает треки.
+CODE_SIGN_ENTITLEMENTS = Config/Nook.entitlements
 ENABLE_HARDENED_RUNTIME = YES
 // Sandbox выключен: универсальному провайдеру музыки нужно запускать /usr/bin/perl.
 ENABLE_APP_SANDBOX = NO

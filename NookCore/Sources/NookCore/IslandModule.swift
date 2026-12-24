@@ -7,6 +7,9 @@ public protocol IslandModule: AnyObject {
     /// Может меняться на ходу, например когда отозвали разрешение.
     var problem: String? { get }
 
+    /// Предупреждение для настроек: модуль работает, но не полностью.
+    var notice: String? { get }
+
     /// Что модуль хочет показать в свёрнутом островке. Кратковременные события
     /// модуль убирает сам, вернув `nil`.
     var activity: IslandActivity? { get }
@@ -16,6 +19,10 @@ public protocol IslandModule: AnyObject {
 
     /// Снимает все подписки и завершает процессы. Вызывается и после прерванного `start()`.
     func stop()
+}
+
+public extension IslandModule {
+    var notice: String? { nil }
 }
 
 public enum ModuleStatus: Equatable, Sendable {

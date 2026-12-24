@@ -90,7 +90,15 @@ final class NotchWindowController: NSObject {
         machine.handle(event)
         guard machine.state != oldState else { return }
         updateOutsideClickMonitors(isExpanded: machine.state == .expanded)
+        if machine.state == .expanded { openShownPage() }
         render(machine.state, slots: model.slots, animation: animation(for: machine.state))
+    }
+
+    /// Открывает то, что было видно в свёрнутом островке; иначе остаётся прошлая страница.
+    private func openShownPage() {
+        guard let id = model.slots?.left,
+              (registry.module(id) as? any PresentableModule)?.isPage == true else { return }
+        model.page = id
     }
 
     private func render(_ state: IslandState, slots: CompactSlots?, animation: Animation) {

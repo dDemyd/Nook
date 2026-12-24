@@ -76,7 +76,11 @@ private struct ModuleRow: View {
         case .unavailable(let reason):
             WarningText(reason)
         case .active, .disabled:
-            Text(id.summary).font(.caption).foregroundStyle(.secondary)
+            if status == .active, let notice = registry.module(id)?.notice {
+                WarningText(notice)
+            } else {
+                Text(id.summary).font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

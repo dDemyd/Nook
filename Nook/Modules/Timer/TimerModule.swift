@@ -14,6 +14,7 @@ final class TimerModule: PresentableModule {
     private static let storageKey = "timerBoard"
 
     let id = ModuleID.timer
+    let isPage = true
     let problem: String? = nil
     private(set) var board: TimerBoard {
         didSet { save() }
