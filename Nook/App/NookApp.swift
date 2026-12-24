@@ -9,7 +9,7 @@ struct NookApp: App {
             MenuBarContent()
         }
         Settings {
-            SettingsView()
+            SettingsView(registry: appDelegate.registry)
         }
     }
 }

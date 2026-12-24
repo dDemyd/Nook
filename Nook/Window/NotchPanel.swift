@@ -48,9 +48,9 @@ final class NotchPanel: NSPanel {
     }
 }
 
-/// Содержимое панели: сообщает о наведении и принимает первый клик без активации.
+/// Содержимое панели: сообщает о движении курсора и принимает первый клик без активации.
 final class NotchHostingView<Content: View>: NSHostingView<Content> {
-    var onHover: ((Bool) -> Void)?
+    var onMouseMove: (() -> Void)?
 
     required init(rootView: Content) {
         super.init(rootView: rootView)
@@ -59,7 +59,8 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
         safeAreaRegions = []
         addTrackingArea(NSTrackingArea(
             rect: .zero,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            // Движение нужно, потому что окно чуть больше чёлки: курсор входит в неё уже внутри окна.
+            options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
             owner: self
         ))
     }
@@ -71,11 +72,16 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
-        onHover?(true)
+        onMouseMove?()
     }
 
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
-        onHover?(false)
+        onMouseMove?()
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        onMouseMove?()
     }
 }

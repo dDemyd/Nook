@@ -30,7 +30,9 @@ public struct IslandLayout: Equatable, Sendable {
                 width: notch.width + Self.hoverGrowth.width,
                 height: notch.height + Self.hoverGrowth.height
             )
-            return Metrics(bodySize: size, earRadius: 6, bottomRadius: 14)
+            // Та же форма, что в покое, только крупнее: уголки у края экрана при таком
+            // малом росте выглядят как стекающая капля.
+            return Metrics(bodySize: size, earRadius: 0, bottomRadius: 13)
         case .expanded:
             return Metrics(bodySize: Self.expandedSize, earRadius: 12, bottomRadius: 28)
         }
@@ -40,12 +42,10 @@ public struct IslandLayout: Equatable, Sendable {
     /// Запас оставлен на отскок пружины и тень. AppKit округляет координаты окна до
     /// целых, поэтому расширяем до них сами: иначе центр сдвигался бы между состояниями.
     public func windowFrame(for state: IslandState) -> CGRect {
-        let metrics = metrics(for: state)
-        let margin: CGSize = switch state {
-        case .collapsed: .zero
-        case .hovering: CGSize(width: 4, height: 4)
-        case .expanded: CGSize(width: 32, height: 40)
-        }
+        // В покое окно сразу размером с наведение. Если менять его в момент наведения,
+        // содержимое на один кадр остаётся на старом месте и островок дёргается.
+        let metrics = metrics(for: state == .collapsed ? .hovering : state)
+        let margin = state == .expanded ? CGSize(width: 32, height: 40) : .zero
         return topCentered(CGSize(
             width: metrics.outerWidth + margin.width * 2,
             height: metrics.bodySize.height + margin.height

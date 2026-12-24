@@ -19,7 +19,7 @@ final class NotchWindowController: NSObject {
         let view = NotchHostingView(rootView: IslandView(model: model) { [weak self] in
             self?.send(.click)
         })
-        view.onHover = { [weak self] _ in self?.updateHover() }
+        view.onMouseMove = { [weak self] in self?.updateHover() }
         panel.embed(view)
         panel.onMouseDown = { [weak self] point in self?.handleMouseDown(at: point) }
 

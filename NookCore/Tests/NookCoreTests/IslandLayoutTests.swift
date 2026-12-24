@@ -28,9 +28,15 @@ struct IslandLayoutTests {
         #expect(NotchGeometry(screenFrame: frame, topInset: 32, leftWidth: 960, rightWidth: 960) == nil)
     }
 
-    @Test func collapsedWindowCoversOnlyNotch() throws {
+    /// Смена размера окна в момент наведения видна как рывок.
+    @Test func hoverDoesNotResizeWindow() throws {
+        let layout = IslandLayout(geometry: try geometry())
+        #expect(layout.windowFrame(for: .collapsed) == layout.windowFrame(for: .hovering))
+    }
+
+    @Test func idleWindowStaysCloseToNotch() throws {
         let frame = IslandLayout(geometry: try geometry()).windowFrame(for: .collapsed)
-        #expect(frame == CGRect(x: 663, y: 950, width: 186, height: 32))
+        #expect(frame == CGRect(x: 655, y: 944, width: 202, height: 38))
     }
 
     /// Иначе островок прыгал бы при смене размера окна.

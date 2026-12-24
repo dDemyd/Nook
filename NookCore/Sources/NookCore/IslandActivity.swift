@@ -1,0 +1,32 @@
+/// События свёрнутого островка, от самого важного к наименее важному.
+public enum IslandActivity: Int, CaseIterable, Sendable {
+    // Кратковременные: занимают островок целиком.
+    case timerFinished
+    case lowBattery
+    case charging
+    case systemLevel
+    // Постоянные: могут делить островок.
+    case timerRunning
+    case music
+
+    var isTransient: Bool { rawValue < Self.timerRunning.rawValue }
+}
+
+/// Какой модуль рисует каждую сторону свёрнутого островка.
+public struct CompactSlots: Equatable, Sendable {
+    public let left: ModuleID
+    public let right: ModuleID
+}
+
+public enum ActivityArbiter {
+    public static func slots(for activities: [ModuleID: IslandActivity]) -> CompactSlots? {
+        let ranked = activities.sorted { $0.value.rawValue < $1.value.rawValue }
+        guard let first = ranked.first else { return nil }
+
+        // Таймер важнее музыки, но показать можно оба: обложка слева, время справа.
+        if !first.value.isTransient, ranked.count > 1 {
+            return CompactSlots(left: ranked[1].key, right: first.key)
+        }
+        return CompactSlots(left: first.key, right: first.key)
+    }
+}

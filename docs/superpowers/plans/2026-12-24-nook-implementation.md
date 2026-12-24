@@ -2,7 +2,7 @@
 
 Дата: 2026-12-24
 Основа: [спецификация](../specs/2026-12-24-nook-design.md)
-Статус: согласован 2026-12-24, этап 0 завершён, этап 1 завершён
+Статус: согласован 2026-12-24, этап 0 завершён, этап 1 завершён, этап 2 завершён
 
 ## 1. Что проверено на этом Mac
 
@@ -44,18 +44,17 @@ Nook/
 ### Контракт модуля
 
 ```swift
-enum ModuleStatus: Equatable { case active, disabled, unavailable(reason: String) }
-
-@MainActor protocol IslandModule: AnyObject, Identifiable {
+@MainActor protocol IslandModule: AnyObject {
     var id: ModuleID { get }
-    var status: ModuleStatus { get }
-    var activity: Activity? { get }      // что показать в свёрнутом виде
+    var problem: String? { get }           // почему не работает, nil — всё в порядке
+    var activity: IslandActivity? { get }  // что показать в свёрнутом виде
     func start() async
-    func stop()                          // снимает все подписки и процессы
-    func compactView(_ side: Side) -> AnyView
-    func fullView() -> AnyView
+    func stop()                            // снимает все подписки и процессы
 }
 ```
+
+Статус для настроек (`disabled / active / unavailable`) вычисляет `ModuleRegistry`.
+Мини-вид и полный вид добавятся на этапе 3 вместе с первым модулем, который их рисует.
 
 ### Кто занимает свёрнутый островок
 В спеке не сказано, что делать при одновременных событиях. Правило (`ActivityArbiter` в `NookCore`):
@@ -86,8 +85,8 @@ enum ModuleStatus: Equatable { case active, disabled, unavailable(reason: String
 **Вручную:** островок совпадает с чёлкой; меню-бар рядом кликается; фокус не теряется; Spaces, полный экран, сон, внешний монитор.
 
 ### Этап 2. Модули и настройки
-- [ ] `IslandModule`, `ModuleRegistry`, `ActivityArbiter`.
-- [ ] Окно настроек: переключатели, статус с причиной, автозапуск (`SMAppService`).
+- [x] `IslandModule`, `ModuleRegistry`, `ActivityArbiter`.
+- [x] Окно настроек: переключатели, статус с причиной, автозапуск (`SMAppService`).
 
 **Тесты:** приоритеты арбитра; ошибка одного модуля не влияет на другие; выключенный модуль остановлен.
 **Вручную:** настройки сохраняются; автозапуск работает после перезахода в систему.
