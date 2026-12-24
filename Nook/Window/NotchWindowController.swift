@@ -22,7 +22,7 @@ final class NotchWindowController: NSObject {
             self?.send(.click)
         })
         view.onMouseMove = { [weak self] in self?.updateHover() }
-        panel.embed(view, size: IslandLayout.maxWindowSize)
+        panel.embed(view, size: IslandLayout.maxWindowSize, dropDelegate: self)
         panel.onMouseDown = { [weak self] point in self?.handleMouseDown(at: point) }
 
         NotificationCenter.default.addObserver(
@@ -175,5 +175,52 @@ private extension NotchGeometry {
             leftWidth: screen.auxiliaryTopLeftArea?.width,
             rightWidth: screen.auxiliaryTopRightArea?.width
         )
+    }
+}
+
+// MARK: - Перетаскивание файлов
+
+extension NotchWindowController: NotchPanelDropDelegate {
+    private var dropReceiver: (any FileDropReceiver)? {
+        registry.activeModules.lazy.compactMap { $0 as? any FileDropReceiver }.first
+    }
+
+    func dragMoved(_ drag: any NSDraggingInfo) -> NSDragOperation {
+        // Источник внутри Nook означает, что файл тащат с самой полки.
+        guard let dropReceiver, drag.draggingSource == nil, dropReceiver.canReceive(drag.draggingPasteboard)
+        else { return [] }
+        guard isOverIsland(drag) else {
+            dragLeft()
+            return []
+        }
+        // Вызывается непрерывно, пока файл держат: лишний раз вид не обновляем.
+        if !dropReceiver.isDropTargeted {
+            dropReceiver.isDropTargeted = true
+            model.page = dropReceiver.id
+            send(.dragEntered)
+        }
+        let allowed = drag.draggingSourceOperationMask
+        return allowed.contains(.copy) ? .copy : allowed.intersection([.generic, .link])
+    }
+
+    /// Раскрытый островок принимает файлы и на прозрачном запасе окна, иначе он
+    /// закрывался бы, стоит чуть промахнуться мимо края.
+    private func isOverIsland(_ drag: any NSDraggingInfo) -> Bool {
+        guard machine.state != .expanded, let layout = model.layout else { return machine.state == .expanded }
+        let point = panel.convertPoint(toScreen: drag.draggingLocation)
+        return layout.islandContains(point, in: machine.state, showsActivity: model.showsActivity)
+    }
+
+    func dragLeft() {
+        guard let dropReceiver, dropReceiver.isDropTargeted else { return }
+        dropReceiver.isDropTargeted = false
+        send(.dragExited)
+    }
+
+    /// После этого островок открыт, пока курсор на нём: видно, что файл на полке.
+    func drop(_ drag: any NSDraggingInfo) -> Bool {
+        guard let dropReceiver, dropReceiver.isDropTargeted else { return false }
+        dropReceiver.isDropTargeted = false
+        return dropReceiver.receive(drag.draggingPasteboard)
     }
 }

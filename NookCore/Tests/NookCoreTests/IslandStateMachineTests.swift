@@ -31,8 +31,14 @@ struct IslandStateMachineTests {
         #expect(state(after: .click, .dragEntered, .dragExited) == .expanded)
     }
 
+    @Test func islandClosesWhenCursorLeavesAfterDrop() {
+        #expect(state(after: .dragEntered, .mouseEntered) == .expanded)
+        #expect(state(after: .dragEntered, .mouseEntered, .mouseExited) == .collapsed)
+    }
+
     @Test func clickPinsIslandOpenedByDrag() {
         #expect(state(after: .dragEntered, .click, .dragExited) == .expanded)
+        #expect(state(after: .dragEntered, .click, .mouseExited) == .expanded)
     }
 
     @Test func closingForgetsThatDragOpenedIsland() {

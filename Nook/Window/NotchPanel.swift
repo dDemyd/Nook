@@ -1,6 +1,15 @@
 import AppKit
 import SwiftUI
 
+/// Кто решает, что делать с файлами, которые перетаскивают на панель.
+@MainActor
+protocol NotchPanelDropDelegate: AnyObject {
+    /// Что произойдёт, если отпустить файлы здесь; пусто, если они не нужны.
+    func dragMoved(_ drag: any NSDraggingInfo) -> NSDragOperation
+    func dragLeft()
+    func drop(_ drag: any NSDraggingInfo) -> Bool
+}
+
 /// Прозрачная панель поверх меню-бара, которая не забирает фокус у активного приложения.
 final class NotchPanel: NSPanel {
     var onMouseDown: ((CGPoint) -> Void)?
@@ -24,8 +33,8 @@ final class NotchPanel: NSPanel {
 
     /// SwiftUI-вид нельзя делать самим `contentView`: тогда он сам управляет размером окна,
     /// спорит с `NotchWindowController`, и AppKit бросает исключение о зацикленной разметке.
-    func embed(_ view: NSView, size: CGSize) {
-        contentView = TopCenteredContainer(content: view, contentSize: size)
+    func embed(_ view: NSView, size: CGSize, dropDelegate: any NotchPanelDropDelegate) {
+        contentView = TopCenteredContainer(content: view, contentSize: size, dropDelegate: dropDelegate)
     }
 
     override var canBecomeKey: Bool { false }
@@ -50,13 +59,16 @@ final class NotchPanel: NSPanel {
 private final class TopCenteredContainer: NSView {
     private let content: NSView
     private let contentSize: CGSize
+    private weak var dropDelegate: (any NotchPanelDropDelegate)?
 
-    init(content: NSView, contentSize: CGSize) {
+    init(content: NSView, contentSize: CGSize, dropDelegate: any NotchPanelDropDelegate) {
         self.content = content
         self.contentSize = contentSize
+        self.dropDelegate = dropDelegate
         super.init(frame: CGRect(origin: .zero, size: contentSize))
         addSubview(content)
         placeContent()
+        registerForDraggedTypes(DroppedFiles.types)
     }
 
     @available(*, unavailable)
@@ -73,6 +85,24 @@ private final class TopCenteredContainer: NSView {
             width: contentSize.width,
             height: contentSize.height
         )
+    }
+
+    // MARK: - Перетаскивание
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        dropDelegate?.dragMoved(sender) ?? []
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        dropDelegate?.dragMoved(sender) ?? []
+    }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        dropDelegate?.dragLeft()
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        dropDelegate?.drop(sender) ?? false
     }
 }
 

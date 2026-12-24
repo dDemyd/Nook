@@ -1,3 +1,4 @@
+import AppKit
 import NookCore
 import SwiftUI
 
@@ -23,4 +24,14 @@ protocol PresentableModule: IslandModule {
     func compactView(_ side: CompactSide) -> AnyView
     /// Содержимое раскрытого островка.
     func fullView(_ size: FullViewSize) -> AnyView
+}
+
+/// Модуль, который принимает файлы, перетащенные на островок.
+@MainActor
+protocol FileDropReceiver: PresentableModule {
+    /// Файл держат над островком.
+    var isDropTargeted: Bool { get set }
+    func canReceive(_ pasteboard: NSPasteboard) -> Bool
+    /// `false`, если принимать оказалось нечего.
+    func receive(_ pasteboard: NSPasteboard) -> Bool
 }

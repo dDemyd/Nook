@@ -4,7 +4,7 @@ import NookCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Остальные модули добавляются сюда по мере готовности.
-    let registry = ModuleRegistry(modules: [NowPlayingModule(), TimerModule(), BatteryModule()])
+    let registry = ModuleRegistry(modules: [NowPlayingModule(), TimerModule(), BatteryModule(), ShelfModule()])
     private var notchWindowController: NotchWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {

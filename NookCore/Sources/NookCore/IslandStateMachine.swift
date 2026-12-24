@@ -36,7 +36,8 @@ public struct IslandStateMachine: Sendable {
         case (.collapsed, .dragEntered), (.hovering, .dragEntered):
             state = .expanded
             openedByDrag = true
-        case (.expanded, .dragExited) where openedByDrag:
+        // После того как файл положили, островок остаётся открытым, пока курсор на нём.
+        case (.expanded, .dragExited) where openedByDrag, (.expanded, .mouseExited) where openedByDrag:
             collapse()
         case (.expanded, .clickOutside), (_, .screenLost):
             collapse()
