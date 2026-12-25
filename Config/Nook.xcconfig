@@ -1,8 +1,8 @@
 // Общие настройки сборки приложения.
 PRODUCT_NAME = Nook
 PRODUCT_BUNDLE_IDENTIFIER = app.nook.Nook
-MARKETING_VERSION = 0.1.0
-CURRENT_PROJECT_VERSION = 1
+MARKETING_VERSION = 0.1.1
+CURRENT_PROJECT_VERSION = 2
 
 SDKROOT = macosx
 // Чёлка есть только у MacBook с Apple Silicon.
