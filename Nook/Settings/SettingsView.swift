@@ -17,7 +17,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 500)
+        .frame(width: 460, height: 580)
         .onAppear(perform: loginItem.refresh)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginItem.refresh()
@@ -66,6 +66,14 @@ private struct ModuleRow: View {
             }
         }
         .disabled(status == nil)
+        if status == .active, let battery = registry.module(id) as? BatteryModule {
+            Toggle(isOn: Bindable(battery).showsLargeBlock) {
+                Text("Крупный блок заряда")
+                Text("С оставшимся временем, вместо строки у чёлки")
+                    .font(.caption)
+            }
+            .padding(.leading, 32)
+        }
         if let url = (registry.module(id) as? any PresentableModule)?.problemSettingsURL, registry.isEnabled(id) {
             LabeledContent("Разрешите доступ в системных настройках") {
                 Button("Открыть…") { NSWorkspace.shared.open(url) }

@@ -23,7 +23,10 @@ struct IslandView: View {
         return Color.black
             .overlay {
                 if isExpanded {
-                    ExpandedIslandView(model: model, registry: registry, notchHeight: notch.height)
+                    ExpandedIslandView(
+                        model: model, registry: registry, notchHeight: notch.height,
+                        besideNotch: (metrics.bodySize.width - notch.width) / 2
+                    )
                         .padding(.horizontal, metrics.earRadius)
                         .transition(.opacity)
                 } else if let slots = model.slots {
@@ -76,7 +79,7 @@ private struct DevicesInUseView: View {
     let devices: Set<DeviceInUse>
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 5) {
             ForEach([DeviceInUse.camera, .microphone].filter(devices.contains), id: \.self) { device in
                 Image(systemName: device.symbol)
                     .foregroundStyle(device.color)
@@ -100,10 +103,13 @@ private struct CompactIslandView: View {
         }
     }
 
+    /// События держатся внешнего края: отступ от него не зависит от их ширины.
     private func side(_ side: CompactSide, of id: ModuleID) -> some View {
-        (registry.module(id) as? any PresentableModule)?
+        let isLeft = side == .left
+        return (registry.module(id) as? any PresentableModule)?
             .compactView(side)
-            .frame(width: slots.sideWidth)
+            .padding(isLeft ? .leading : .trailing, CompactSlots.edgePadding)
+            .frame(width: slots.sideWidth, alignment: isLeft ? .leading : .trailing)
     }
 }
 
@@ -111,13 +117,15 @@ private struct ExpandedIslandView: View {
     let model: IslandModel
     let registry: ModuleRegistry
     let notchHeight: CGFloat
+    /// Сколько места остаётся с каждой стороны от чёлки.
+    let besideNotch: CGFloat
 
     var body: some View {
         let modules = registry.activeModules.compactMap { $0 as? any PresentableModule }
         let pages = modules.filter { $0.placement == .page }
-        let sidebar = modules.filter { $0.placement == .sidebar }
-        // Без единой страницы главное место достаётся первому из боковых модулей.
-        let main = pages.first { $0.id == model.page } ?? pages.first ?? sidebar.first
+        let extras = modules.filter { $0.placement == .sidebar || $0.placement == .badge }
+        // Без единой страницы главное место достаётся первому из дополнительных модулей.
+        let main = pages.first { $0.id == model.page } ?? pages.first ?? extras.first
 
         Group {
             if let main {
@@ -125,13 +133,13 @@ private struct ExpandedIslandView: View {
                     main.fullView(.main)
                         .id(main.id)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    ForEach(sidebar.filter { $0.id != main.id }, id: \.id) { module in
+                    ForEach(extras.filter { $0.placement == .sidebar && $0.id != main.id }, id: \.id) { module in
                         Divider()
                         module.fullView(.side)
                     }
                 }
-                .padding(.top, 6)
-                .padding(.bottom, 14)
+                .padding(.top, 4)
+                .padding(.bottom, 12)
             } else {
                 Text("Здесь пока нечего показать")
                     .font(.callout)
@@ -144,18 +152,23 @@ private struct ExpandedIslandView: View {
         .overlay(alignment: .topLeading) {
             PageSwitcher(pages: pages.map(\.id), selected: main?.id) { model.page = $0 }
                 .frame(height: notchHeight)
-                .padding(.leading, 12)
+                .padding(.leading, 10)
         }
         .overlay(alignment: .topTrailing) {
-            DevicesInUseView(devices: registry.devicesInUse)
-                .frame(height: notchHeight)
-                .padding(.trailing, 20)
+            HStack(spacing: 6) {
+                DevicesInUseView(devices: registry.devicesInUse)
+                ForEach(extras.filter { $0.placement == .badge && $0.id != main?.id }, id: \.id) { module in
+                    module.fullView(.badge)
+                }
+            }
+            .frame(width: besideNotch - 16, height: notchHeight, alignment: .trailing)
+            .padding(.trailing, 16)
         }
     }
 }
 
 /// Значки страниц слева от чёлки: это место в раскрытом островке иначе пустует.
-/// До чёлки там около 107 точек, четыре значка занимают их почти целиком.
+/// До чёлки там около 92 точек, четыре значка занимают их почти целиком.
 private struct PageSwitcher: View {
     let pages: [ModuleID]
     let selected: ModuleID?
@@ -163,13 +176,13 @@ private struct PageSwitcher: View {
 
     var body: some View {
         if pages.count > 1 {
-            HStack(spacing: 1) {
+            HStack(spacing: 0) {
                 ForEach(pages, id: \.self) { id in
                     Button { onSelect(id) } label: {
                         Image(systemName: id.symbol)
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white.opacity(id == selected ? 1 : 0.4))
-                            .frame(width: 22, height: 20)
+                            .frame(width: 20, height: 20)
                             .background(.white.opacity(id == selected ? 0.15 : 0), in: .capsule)
                             .contentShape(.capsule)
                     }

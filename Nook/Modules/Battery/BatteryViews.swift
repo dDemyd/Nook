@@ -32,6 +32,7 @@ struct BatteryFullView: View {
                 switch size {
                 case .main: main(reading)
                 case .side: side(reading)
+                case .badge: badge(reading)
                 }
             }
             .foregroundStyle(.white)
@@ -71,6 +72,33 @@ private extension BatteryFullView {
                 .lineLimit(2)
         }
         .frame(width: 76)
+    }
+
+    func badge(_ reading: BatteryReading) -> some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            // Рядом со значками камеры и микрофона батарейке места может не хватить.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    percent(reading)
+                    BatteryGlyph(reading: reading, fillsOnAppear: false)
+                        .frame(width: 20, height: 10)
+                }
+                percent(reading)
+            }
+            if let time = reading.remainingTime {
+                Text(time)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .fixedSize()
+            }
+        }
+    }
+
+    func percent(_ reading: BatteryReading) -> some View {
+        Text("\(reading.level)%")
+            .font(.system(size: 11, weight: .semibold))
+            .monospacedDigit()
+            .fixedSize()
     }
 }
 
@@ -128,10 +156,15 @@ private extension BatteryReading {
 
     var statusText: String {
         if isCharging {
-            return minutesRemaining.map { "До полной \(Self.format(minutes: $0))" } ?? "Заряжается"
+            return remainingTime.map { "До полной \($0)" } ?? "Заряжается"
         }
         if isPluggedIn { return level >= 100 ? "Заряжена" : "Подключена к сети" }
-        return minutesRemaining.map { "Осталось \(Self.format(minutes: $0))" } ?? "От батареи"
+        return remainingTime.map { "Осталось \($0)" } ?? "От батареи"
+    }
+
+    /// До разрядки, а на зарядке до полного заряда.
+    var remainingTime: String? {
+        minutesRemaining.map(Self.format)
     }
 
     static func format(minutes: Int) -> String {

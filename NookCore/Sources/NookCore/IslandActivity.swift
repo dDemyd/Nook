@@ -23,8 +23,12 @@ public struct CompactSlots: Equatable, Sendable {
     /// чтобы островок оставался по центру.
     public var sideWidth: CGFloat {
         // Обложке и эквалайзеру хватает места по размеру значка, времени и процентам нет.
-        left == .nowPlaying && right == .nowPlaying ? 26 : 38
+        // Отступ с обеих сторон обложки одинаковый, чтобы она не прижималась и к чёлке.
+        left == .nowPlaying && right == .nowPlaying ? 36 : 46
     }
+
+    /// Отступ от края островка: ближе значок выглядит прижатым к скруглённому углу.
+    public static let edgePadding: CGFloat = 9
 }
 
 public enum ActivityArbiter {

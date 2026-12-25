@@ -5,11 +5,13 @@ import SwiftUI
 /// Анимацию ведёт Core Animation, поэтому часами играющая музыка не нагружает процессор.
 struct EqualizerView: NSViewRepresentable {
     let isAnimating: Bool
+    let color: CGColor
 
     func makeNSView(context: Context) -> EqualizerNSView { EqualizerNSView() }
 
     func updateNSView(_ view: EqualizerNSView, context: Context) {
         view.isAnimating = isAnimating
+        view.color = color
     }
 }
 
@@ -23,13 +25,18 @@ final class EqualizerNSView: NSView {
         didSet { if isAnimating != oldValue { updateAnimation() } }
     }
 
+    var color = CGColor.white {
+        // Слой сам плавно переходит к новому цвету.
+        didSet { if color != oldValue { bars.forEach { $0.backgroundColor = color } } }
+    }
+
     private let bars = periods.map { _ in CALayer() }
 
     init() {
         super.init(frame: CGRect(origin: .zero, size: Self.size))
         wantsLayer = true
         for (index, bar) in bars.enumerated() {
-            bar.backgroundColor = .white
+            bar.backgroundColor = color
             bar.cornerRadius = 1.5
             bar.bounds.size = CGSize(width: 3, height: Self.size.height)
             bar.position = CGPoint(x: 1.5 + CGFloat(index) * 5, y: Self.size.height / 2)

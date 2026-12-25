@@ -12,7 +12,7 @@ public struct IslandLayout: Equatable, Sendable {
     }
 
     private static let hoverGrowth = CGSize(width: 16, height: 6)
-    private static let expandedSize = CGSize(width: 400, height: 150)
+    private static let expandedSize = CGSize(width: 370, height: 136)
     private static let expandedEarRadius: CGFloat = 12
     /// Место вокруг раскрытого островка под отскок пружины и тень.
     private static let expandedMargin = CGSize(width: 32, height: 40)

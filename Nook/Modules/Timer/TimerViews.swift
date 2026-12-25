@@ -18,7 +18,6 @@ struct TimerCompactView: View {
                 .lineLimit(1)
                 // Таймер длиннее часа: «1:02:05» шире отведённого места.
                 .minimumScaleFactor(0.7)
-                .padding(.horizontal, 2)
         }
     }
 
@@ -84,7 +83,7 @@ struct TimerFullView: View {
     @Bindable var module: TimerModule
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 tab("Таймер", .countdown)
                 tab("Секундомер", .stopwatch)
@@ -130,7 +129,7 @@ private struct CountdownPane: View {
             .padding(.leading, 4)
         }
         ScrollView {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 ForEach(module.board.countdowns) { CountdownRow(countdown: $0, module: module) }
             }
         }
@@ -163,9 +162,10 @@ private struct CountdownRow: View {
             Spacer(minLength: 0)
             RoundButton(
                 symbol: countdown.isRunning ? "pause.fill" : "play.fill",
-                label: countdown.isRunning ? "Пауза" : "Продолжить"
+                label: countdown.isRunning ? "Пауза" : "Продолжить",
+                size: 20
             ) { module.toggle(countdown) }
-            RoundButton(symbol: "xmark", label: "Удалить таймер") { module.remove(countdown) }
+            RoundButton(symbol: "xmark", label: "Удалить таймер", size: 20) { module.remove(countdown) }
         }
     }
 

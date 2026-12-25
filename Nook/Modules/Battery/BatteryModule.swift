@@ -1,3 +1,4 @@
+import Foundation
 import IOKit.ps
 import NookCore
 import Observation
@@ -6,20 +7,28 @@ import SwiftUI
 @MainActor @Observable
 final class BatteryModule: PresentableModule {
     private static let alertDuration = Duration.seconds(3)
+    private static let largeBlockKey = "batteryShowsLargeBlock"
 
     let id = ModuleID.battery
-    let placement = ModulePlacement.sidebar
+    var placement: ModulePlacement { showsLargeBlock ? .sidebar : .badge }
+    /// Заряд отдельной колонкой с оставшимся временем, а не строкой у чёлки.
+    var showsLargeBlock: Bool {
+        didSet { defaults.set(showsLargeBlock, forKey: Self.largeBlockKey) }
+    }
     private(set) var problem: String?
     private(set) var activity: IslandActivity?
     private(set) var reading: BatteryReading?
 
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let read: () -> BatteryReading?
     @ObservationIgnored private var alerts = BatteryAlerts()
     @ObservationIgnored private var runLoopSource: CFRunLoopSource?
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
 
-    init(read: @escaping () -> BatteryReading? = PowerSource.read) {
+    init(read: @escaping () -> BatteryReading? = PowerSource.read, defaults: UserDefaults = .standard) {
         self.read = read
+        self.defaults = defaults
+        showsLargeBlock = defaults.bool(forKey: Self.largeBlockKey)
     }
 
     func start() async {

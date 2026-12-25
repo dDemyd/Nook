@@ -11,7 +11,7 @@ struct CalendarFullView: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             let upcoming = CalendarAgenda.upcoming(events, at: context.date, in: .autoupdatingCurrent)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(context.date.formatted(Self.dateStyle))
                     .font(.system(size: 12, weight: .semibold))
                 if upcoming.isEmpty {
@@ -21,7 +21,7 @@ struct CalendarFullView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
-                        VStack(spacing: 4) {
+                        VStack(spacing: 3) {
                             ForEach(upcoming) { event in
                                 EventRow(event: event, timing: CalendarAgenda.timing(of: event, at: context.date))
                             }

@@ -59,8 +59,8 @@ struct IslandLayoutTests {
     @Test func activityWidensIslandOnBothSides() throws {
         let geometry = try geometry()
         let layout = IslandLayout(geometry: geometry)
-        #expect(layout.metrics(for: .collapsed, slots: music).bodySize == CGSize(width: 237, height: 32))
-        #expect(layout.metrics(for: .collapsed, slots: timer).bodySize == CGSize(width: 261, height: 32))
+        #expect(layout.metrics(for: .collapsed, slots: music).bodySize == CGSize(width: 257, height: 32))
+        #expect(layout.metrics(for: .collapsed, slots: timer).bodySize == CGSize(width: 277, height: 32))
         #expect(layout.metrics(for: .collapsed, slots: both) == layout.metrics(for: .collapsed, slots: timer))
         #expect(layout.metrics(for: .expanded, slots: timer) == layout.metrics(for: .expanded))
 

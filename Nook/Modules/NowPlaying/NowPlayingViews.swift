@@ -10,11 +10,55 @@ struct NowPlayingCompactView: View {
     var body: some View {
         switch side {
         case .left:
-            ArtworkView(image: module.artwork, size: 18, cornerRadius: 5)
+            FlippingArtwork(cover: module.cover, size: 18, cornerRadius: 5)
         case .right:
-            EqualizerView(isAnimating: module.playback?.isPlaying == true)
+            EqualizerView(isAnimating: module.playback?.isPlaying == true, color: module.cover.tint ?? .white)
                 .frame(width: EqualizerNSView.size.width, height: EqualizerNSView.size.height)
         }
+    }
+}
+
+/// С новым треком обложка переворачивается, и на обороте уже новая.
+private struct FlippingArtwork: View {
+    let cover: Cover
+    let size: CGFloat
+    let cornerRadius: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        FlipView(
+            front: ArtworkView(image: cover.previousImage, size: size, cornerRadius: cornerRadius),
+            back: ArtworkView(image: cover.image, size: size, cornerRadius: cornerRadius),
+            target: Double(cover.flips),
+            progress: Double(cover.flips)
+        )
+        .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: cover.flips)
+    }
+}
+
+/// Анимируется только `progress`, а `target` меняется сразу: разница между ними
+/// показывает, сколько оборотов осталось.
+private struct FlipView<Side: View>: View, @preconcurrency Animatable {
+    let front: Side
+    let back: Side
+    let target: Double
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        let remaining = max(0, target - progress)
+        let turn = remaining.truncatingRemainder(dividingBy: 1)
+        // На ребре, когда стороны не видно, меняем обложку и начинаем с другого края.
+        let angle = turn > 0.5 ? (1 - turn) * 180 : -turn * 180
+        Group {
+            if remaining > 0.5 { front } else { back }
+        }
+        .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
     }
 }
 
@@ -39,6 +83,10 @@ private struct ArtworkView: View {
         }
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: cornerRadius))
+        // Без каймы чёрная обложка сливается с островком.
+        .overlay {
+            RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.white.opacity(0.24), lineWidth: 0.5)
+        }
     }
 }
 
@@ -49,22 +97,11 @@ struct NowPlayingFullView: View {
 
     var body: some View {
         if let playback = module.playback {
-            VStack(spacing: 8) {
-                HStack(spacing: 12) {
-                    ArtworkView(image: module.artwork, size: 64, cornerRadius: 10)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(playback.title)
-                            .font(.system(size: 13, weight: .semibold))
-                        Text(playback.artist)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.6))
-                        Spacer(minLength: 0)
-                        controls(for: playback)
-                    }
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 9) {
+                ViewThatFits(in: .horizontal) {
+                    wideHeader(for: playback)
+                    narrowHeader(for: playback)
                 }
-                .frame(height: 64)
                 if let duration = playback.duration {
                     ProgressRow(playback: playback, duration: duration) { module.send(.seek(to: $0)) }
                         // С новым треком начатое перетаскивание теряет смысл.
@@ -82,8 +119,48 @@ struct NowPlayingFullView: View {
         }
     }
 
+    private func wideHeader(for playback: Playback) -> some View {
+        HStack(spacing: 11) {
+            FlippingArtwork(cover: module.cover, size: 56, cornerRadius: 9)
+            VStack(alignment: .leading, spacing: 2) {
+                title(of: playback)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                artist(of: playback)
+            }
+            .frame(minWidth: 110, idealWidth: 110, maxWidth: .infinity, alignment: .leading)
+            controls(for: playback)
+        }
+    }
+
+    /// Когда рядом крупный блок заряда, кнопки помещаются только под названием.
+    private func narrowHeader(for playback: Playback) -> some View {
+        HStack(spacing: 11) {
+            FlippingArtwork(cover: module.cover, size: 62, cornerRadius: 10)
+            VStack(alignment: .leading, spacing: 1) {
+                title(of: playback).lineLimit(1)
+                artist(of: playback)
+                Spacer(minLength: 0)
+                controls(for: playback)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: 62)
+    }
+
+    private func title(of playback: Playback) -> some View {
+        Text(playback.title).font(.system(size: 13, weight: .semibold))
+    }
+
+    private func artist(of playback: Playback) -> some View {
+        Text(playback.artist)
+            .font(.system(size: 12))
+            .foregroundStyle(.white.opacity(0.6))
+            .lineLimit(1)
+    }
+
     private func controls(for playback: Playback) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 7) {
             button("backward.fill", "Предыдущий трек", .previous, isEnabled: playback.canSkipBack)
             button(
                 playback.isPlaying ? "pause.fill" : "play.fill",
