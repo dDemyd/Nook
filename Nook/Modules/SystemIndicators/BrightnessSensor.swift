@@ -68,9 +68,14 @@ final class BrightnessSensor: SystemSensor {
     }
 
     // Приходит в фоновом потоке. Датчик живёт до конца работы приложения.
-    private static let callback: CFNotificationCallback = { _, observer, _, _, _ in
+    private static let callback: CFNotificationCallback = { _, observer, _, _, info in
         guard let observer else { return }
         let sensor = Unmanaged<BrightnessSensor>.fromOpaque(observer).takeUnretainedValue()
-        Task { @MainActor in sensor.update() }
+        // Автояркость присылает десятки уведомлений в секунду. Значение уже в них,
+        // а запрос к системе на каждое заметно грузил бы процессор.
+        let level = (info as NSDictionary?)?["value"] as? Double
+        Task { @MainActor in
+            if let level { sensor.send?(.brightness(level)) } else { sensor.update() }
+        }
     }
 }

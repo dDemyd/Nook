@@ -30,7 +30,7 @@ protocol PresentableModule: IslandModule {
     var placement: ModulePlacement { get }
     /// Раздел системных настроек, где можно исправить `problem`.
     var problemSettingsURL: URL? { get }
-    /// Событие сбоку от чёлки. Место узкое: `IslandLayout.compactSideWidth` на высоту чёлки.
+    /// Событие сбоку от чёлки. Место узкое: `CompactSlots.sideWidth` на высоту чёлки.
     func compactView(_ side: CompactSide) -> AnyView
     /// Содержимое раскрытого островка.
     func fullView(_ size: FullViewSize) -> AnyView

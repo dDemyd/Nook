@@ -37,7 +37,11 @@ final class ScriptProvider: NowPlayingProvider {
 
     func send(_ command: PlaybackCommand, to playerID: String) {
         guard let player = ScriptablePlayer(rawValue: playerID), player.isRunning else { return }
-        try? Subprocess.make("/usr/bin/osascript", ["-e", player.commandScript(command)]).run()
+        Task { [weak self] in
+            _ = await Self.run(player.commandScript(command))
+            // О смене трека и паузе плеер сообщает сам, а о перемотке нет.
+            if case .seek = command { self?.refresh(player) }
+        }
     }
 
     private func observe(

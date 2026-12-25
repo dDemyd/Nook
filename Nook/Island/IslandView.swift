@@ -9,7 +9,7 @@ struct IslandView: View {
     var body: some View {
         if let layout = model.layout {
             island(
-                layout.metrics(for: model.state, showsActivity: model.showsActivity),
+                layout.metrics(for: model.state, slots: model.slots),
                 notch: layout.geometry.notchRect.size
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -103,7 +103,7 @@ private struct CompactIslandView: View {
     private func side(_ side: CompactSide, of id: ModuleID) -> some View {
         (registry.module(id) as? any PresentableModule)?
             .compactView(side)
-            .frame(width: IslandLayout.compactSideWidth)
+            .frame(width: slots.sideWidth)
     }
 }
 

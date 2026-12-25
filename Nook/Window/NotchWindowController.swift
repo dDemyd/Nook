@@ -62,7 +62,7 @@ final class NotchWindowController: NSObject {
         let layout = IslandLayout(geometry: geometry)
         if model.layout != layout {
             model.layout = layout
-            panel.setFrame(layout.windowFrame(for: machine.state, showsActivity: model.showsActivity), display: true)
+            panel.setFrame(layout.windowFrame(for: machine.state, slots: model.slots), display: true)
         }
         panel.orderFrontRegardless()
     }
@@ -71,7 +71,7 @@ final class NotchWindowController: NSObject {
 
     private func handleMouseDown(at point: CGPoint) {
         guard let layout = model.layout else { return }
-        let isInside = layout.islandContains(point, in: machine.state, showsActivity: model.showsActivity)
+        let isInside = layout.islandContains(point, in: machine.state, slots: model.slots)
         send(isInside ? .click : .clickOutside)
     }
 
@@ -80,7 +80,7 @@ final class NotchWindowController: NSObject {
     private func updateHover() {
         guard let layout = model.layout else { return }
         let isInside = layout.islandContains(
-            NSEvent.mouseLocation, in: machine.state, showsActivity: model.showsActivity
+            NSEvent.mouseLocation, in: machine.state, slots: model.slots
         )
         send(isInside ? .mouseEntered : .mouseExited)
     }
@@ -102,7 +102,7 @@ final class NotchWindowController: NSObject {
     }
 
     private func render(_ state: IslandState, slots: CompactSlots?, animation: Animation) {
-        resizeWindow(for: state, showsActivity: slots != nil)
+        resizeWindow(for: state, slots: slots)
         withAnimation(animation) {
             model.state = state
             model.slots = slots
@@ -124,12 +124,12 @@ final class NotchWindowController: NSObject {
     // MARK: - Окно
 
     /// Растёт окно до анимации, а сжимается после неё, чтобы не обрезать островок.
-    private func resizeWindow(for state: IslandState, showsActivity: Bool) {
+    private func resizeWindow(for state: IslandState, slots: CompactSlots?) {
         shrinkTask?.cancel()
         shrinkTask = nil
         guard let layout = model.layout else { return }
 
-        let target = layout.windowFrame(for: state, showsActivity: showsActivity)
+        let target = layout.windowFrame(for: state, slots: slots)
         guard !target.contains(panel.frame) else {
             panel.setFrame(target, display: true)
             return
@@ -208,7 +208,7 @@ extension NotchWindowController: NotchPanelDropDelegate {
     private func isOverIsland(_ drag: any NSDraggingInfo) -> Bool {
         guard machine.state != .expanded, let layout = model.layout else { return machine.state == .expanded }
         let point = panel.convertPoint(toScreen: drag.draggingLocation)
-        return layout.islandContains(point, in: machine.state, showsActivity: model.showsActivity)
+        return layout.islandContains(point, in: machine.state, slots: model.slots)
     }
 
     func dragLeft() {

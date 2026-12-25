@@ -43,6 +43,7 @@ public enum ScriptablePlayer: String, CaseIterable, Sendable {
         case .togglePlayPause: "playpause"
         case .next: "next track"
         case .previous: "previous track"
+        case .seek(let position): "set player position to \(Int(position))"
         }
         return "tell application id \"\(rawValue)\" to \(verb)"
     }

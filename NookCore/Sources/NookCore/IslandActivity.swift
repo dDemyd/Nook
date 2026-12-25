@@ -1,3 +1,5 @@
+import CoreGraphics
+
 /// События свёрнутого островка, от самого важного к наименее важному.
 public enum IslandActivity: Int, CaseIterable, Sendable {
     // Кратковременные: занимают островок целиком.
@@ -16,6 +18,13 @@ public enum IslandActivity: Int, CaseIterable, Sendable {
 public struct CompactSlots: Equatable, Sendable {
     public let left: ModuleID
     public let right: ModuleID
+
+    /// Ширина места под событие с каждой стороны чёлки. Стороны одинаковые,
+    /// чтобы островок оставался по центру.
+    public var sideWidth: CGFloat {
+        // Обложке и эквалайзеру хватает места по размеру значка, времени и процентам нет.
+        left == .nowPlaying && right == .nowPlaying ? 26 : 38
+    }
 }
 
 public enum ActivityArbiter {

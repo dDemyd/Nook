@@ -5,6 +5,10 @@ import Testing
 struct IslandLayoutTests {
     private let states: [IslandState] = [.collapsed, .hovering, .expanded]
 
+    private let music = CompactSlots(left: .nowPlaying, right: .nowPlaying)
+    private let timer = CompactSlots(left: .timer, right: .timer)
+    private let both = CompactSlots(left: .nowPlaying, right: .timer)
+
     private func geometry(origin: CGPoint = .zero) throws -> NotchGeometry {
         try #require(NotchGeometry(
             screenFrame: CGRect(origin: origin, size: CGSize(width: 1512, height: 982)),
@@ -55,20 +59,20 @@ struct IslandLayoutTests {
     @Test func activityWidensIslandOnBothSides() throws {
         let geometry = try geometry()
         let layout = IslandLayout(geometry: geometry)
-        let side = IslandLayout.compactSideWidth
-        #expect(layout.metrics(for: .collapsed, showsActivity: true).bodySize
-            == CGSize(width: 185 + side * 2, height: 32))
-        #expect(layout.metrics(for: .expanded, showsActivity: true) == layout.metrics(for: .expanded))
+        #expect(layout.metrics(for: .collapsed, slots: music).bodySize == CGSize(width: 237, height: 32))
+        #expect(layout.metrics(for: .collapsed, slots: timer).bodySize == CGSize(width: 261, height: 32))
+        #expect(layout.metrics(for: .collapsed, slots: both) == layout.metrics(for: .collapsed, slots: timer))
+        #expect(layout.metrics(for: .expanded, slots: timer) == layout.metrics(for: .expanded))
 
         let point = CGPoint(x: 640, y: 970)
-        #expect(layout.islandContains(point, in: .collapsed, showsActivity: true))
-        #expect(layout.windowFrame(for: .collapsed, showsActivity: true).midX == geometry.notchRect.midX)
+        #expect(layout.islandContains(point, in: .collapsed, slots: music))
+        #expect(layout.windowFrame(for: .collapsed, slots: music).midX == geometry.notchRect.midX)
     }
 
     @Test func noWindowExceedsContentSize() throws {
         let layout = IslandLayout(geometry: try geometry())
         for state in states {
-            let size = layout.windowFrame(for: state, showsActivity: true).size
+            let size = layout.windowFrame(for: state, slots: timer).size
             #expect(size.width <= IslandLayout.maxWindowSize.width)
             #expect(size.height <= IslandLayout.maxWindowSize.height)
         }

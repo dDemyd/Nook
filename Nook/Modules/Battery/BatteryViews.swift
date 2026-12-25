@@ -11,10 +11,10 @@ struct BatteryCompactView: View {
             switch side {
             case .left:
                 BatteryGlyph(reading: reading, fillsOnAppear: !isLow)
-                    .frame(width: 28, height: 13)
+                    .frame(width: 25, height: 12)
             case .right:
                 Text("\(reading.level)%")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(reading.tint)
             }

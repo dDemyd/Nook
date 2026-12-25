@@ -67,7 +67,8 @@ public struct AdapterUpdate: Equatable, Sendable {
                 measuredAt: timestampEpochMicros.map { Date(timeIntervalSince1970: $0 / 1_000_000) } ?? receivedAt,
                 rate: playbackRate ?? 1,
                 canSkipForward: allows(.next),
-                canSkipBack: allows(.previous)
+                canSkipBack: allows(.previous),
+                canSeek: allows(.seek(to: 0))
             )
         }
 
@@ -86,6 +87,7 @@ public extension PlaybackCommand {
         case .togglePlayPause: 2
         case .next: 4
         case .previous: 5
+        case .seek: 24
         }
     }
 }

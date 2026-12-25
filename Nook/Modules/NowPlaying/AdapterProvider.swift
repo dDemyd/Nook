@@ -47,7 +47,12 @@ final class AdapterProvider: NowPlayingProvider {
     }
 
     func send(_ command: PlaybackCommand, to playerID: String) {
-        try? Subprocess.make(Self.perl, [script, framework, "send", "\(command.mediaRemoteID)"]).run()
+        let arguments = if case .seek(let position) = command {
+            ["seek", "\(Int(position * 1_000_000))"]
+        } else {
+            ["send", "\(command.mediaRemoteID)"]
+        }
+        try? Subprocess.make(Self.perl, [script, framework] + arguments).run()
     }
 
     private var testArguments: [String] { [script, framework, testClient, "test"] }

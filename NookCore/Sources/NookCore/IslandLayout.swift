@@ -17,9 +17,6 @@ public struct IslandLayout: Equatable, Sendable {
     /// Место вокруг раскрытого островка под отскок пружины и тень.
     private static let expandedMargin = CGSize(width: 32, height: 40)
 
-    /// Ширина места под событие с каждой стороны чёлки.
-    public static let compactSideWidth: CGFloat = 52
-
     /// Размер окна в раскрытом виде, больше оно не бывает.
     public static let maxWindowSize = CGSize(
         width: expandedSize.width + (expandedEarRadius + expandedMargin.width) * 2,
@@ -32,10 +29,10 @@ public struct IslandLayout: Equatable, Sendable {
         self.geometry = geometry
     }
 
-    /// - Parameter showsActivity: по бокам чёлки показано событие модуля.
-    public func metrics(for state: IslandState, showsActivity: Bool = false) -> Metrics {
+    /// - Parameter slots: события по бокам чёлки, если они есть.
+    public func metrics(for state: IslandState, slots: CompactSlots? = nil) -> Metrics {
         var idle = geometry.notchRect.size
-        if showsActivity { idle.width += Self.compactSideWidth * 2 }
+        if let slots { idle.width += slots.sideWidth * 2 }
         switch state {
         case .collapsed:
             return Metrics(bodySize: idle, earRadius: 0, bottomRadius: 12)
@@ -55,19 +52,19 @@ public struct IslandLayout: Equatable, Sendable {
     /// Окно не больше, чем нужно: лишняя площадь мешала бы кликать по меню-бару.
     /// AppKit округляет координаты окна до
     /// целых, поэтому расширяем до них сами: иначе центр сдвигался бы между состояниями.
-    public func windowFrame(for state: IslandState, showsActivity: Bool = false) -> CGRect {
+    public func windowFrame(for state: IslandState, slots: CompactSlots? = nil) -> CGRect {
         // В покое окно сразу размером с наведение, чтобы не менять его под курсором.
         let size = state == .expanded
             ? Self.maxWindowSize
-            : metrics(for: .hovering, showsActivity: showsActivity).bodySize
+            : metrics(for: .hovering, slots: slots).bodySize
         return topCentered(size).integral
     }
 
     /// Попадает ли точка в сам островок, а не в прозрачный запас окна.
     public func islandContains(
-        _ point: CGPoint, in state: IslandState, showsActivity: Bool = false
+        _ point: CGPoint, in state: IslandState, slots: CompactSlots? = nil
     ) -> Bool {
-        var rect = topCentered(metrics(for: state, showsActivity: showsActivity).bodySize)
+        var rect = topCentered(metrics(for: state, slots: slots).bodySize)
         // Курсор, прижатый к верху экрана, имеет y == maxY, а CGRect.contains
         // верхнюю границу не включает.
         rect.size.height += 1

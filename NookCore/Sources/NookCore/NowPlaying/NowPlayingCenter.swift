@@ -45,6 +45,11 @@ public final class NowPlayingCenter {
 
     public func send(_ command: PlaybackCommand) {
         guard let playback else { return }
+        if case .seek(let position) = command {
+            // Ответа плеера не ждём, иначе полоска на миг вернулась бы на старое место.
+            self.playback = playback.sought(to: position, at: .now)
+            onChange()
+        }
         (usesFallback ? fallback : primary).send(command, to: playback.playerID)
     }
 

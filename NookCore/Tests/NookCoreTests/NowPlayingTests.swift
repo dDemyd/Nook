@@ -27,6 +27,14 @@ struct PlaybackTests {
         #expect(measured(29, playing: false).continuing(playing, at: after(30)).elapsed(at: after(40)) == 29)
     }
 
+    @Test func seekHoldsUntilPlayerReportsNewPosition() {
+        let sought = measured(10).sought(to: 70, at: after(5))
+        #expect(sought.elapsed(at: after(6)) == 71)
+        // Плеер ещё не знает о перемотке и повторяет старое измерение.
+        #expect(measured(10).continuing(sought, at: after(6)).elapsed(at: after(7)) == 72)
+        #expect(measured(65).continuing(sought, at: after(6)).elapsed(at: after(7)) == 72)
+    }
+
     private func measured(_ elapsed: TimeInterval, playing: Bool = true, rate: Double = 1) -> Playback {
         Playback(
             playerID: "p", title: "A", isPlaying: playing, duration: 100,
@@ -93,6 +101,18 @@ struct NowPlayingCenterTests {
         #expect(fallback.onUpdate == nil)
     }
 
+    @Test func seekIsShownAtOnce() {
+        let center = NowPlayingCenter(primary: primary, fallback: fallback)
+        center.start()
+        primary.onUpdate?([track("chrome", playing: false)])
+        var changes = 0
+        center.onChange = { changes += 1 }
+        center.send(.seek(to: 42))
+        #expect(center.playback?.elapsed(at: .now) == 42)
+        #expect(changes == 1)
+        #expect(primary.sent == ["chrome"])
+    }
+
     @Test func switchesToFallbackOnFailure() {
         let center = NowPlayingCenter(primary: primary, fallback: fallback)
         center.start()
@@ -138,6 +158,7 @@ struct AdapterStreamTests {
         #expect(playback.elapsed(at: after(2)) == 121)
         #expect(playback.canSkipForward)
         #expect(!playback.canSkipBack)
+        #expect(!playback.canSeek)
     }
 
     /// У прямых эфиров адаптер пропускает длительность: бесконечность в JSON не записать.
@@ -147,6 +168,7 @@ struct AdapterStreamTests {
         )
         #expect(playback.duration == nil)
         #expect(playback.canSkipForward)
+        #expect(playback.canSeek)
     }
 
     @Test func nothingPlaying() throws {
@@ -187,6 +209,11 @@ struct PlayerScriptTests {
 
     @Test func stoppedPlayer() {
         #expect(PlayerReply.playback(from: "\n", player: .music, at: start) == nil)
+    }
+
+    @Test func seekScriptUsesWholeSeconds() {
+        #expect(ScriptablePlayer.spotify.commandScript(.seek(to: 83.7))
+            == "tell application id \"com.spotify.client\" to set player position to 83")
     }
 
     @Test func artworkReply() {

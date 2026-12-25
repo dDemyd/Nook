@@ -36,7 +36,7 @@ struct SystemIndicatorCompactView: View {
 }
 
 private enum LevelBar {
-    static let width: CGFloat = 30
+    static let width: CGFloat = 26
     static let height: CGFloat = 5
 }
 

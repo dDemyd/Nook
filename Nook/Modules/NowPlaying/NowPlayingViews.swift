@@ -10,7 +10,7 @@ struct NowPlayingCompactView: View {
     var body: some View {
         switch side {
         case .left:
-            ArtworkView(image: module.artwork, size: 20, cornerRadius: 5)
+            ArtworkView(image: module.artwork, size: 18, cornerRadius: 5)
         case .right:
             EqualizerView(isAnimating: module.playback?.isPlaying == true)
                 .frame(width: EqualizerNSView.size.width, height: EqualizerNSView.size.height)
@@ -66,7 +66,9 @@ struct NowPlayingFullView: View {
                 }
                 .frame(height: 64)
                 if let duration = playback.duration {
-                    ProgressRow(playback: playback, duration: duration)
+                    ProgressRow(playback: playback, duration: duration) { module.send(.seek(to: $0)) }
+                        // С новым треком начатое перетаскивание теряет смысл.
+                        .id(playback.title)
                 }
             }
             .foregroundStyle(.white)
@@ -102,28 +104,88 @@ struct NowPlayingFullView: View {
 }
 
 private struct ProgressRow: View {
+    private static let accessibilityStep: TimeInterval = 10
+
     let playback: Playback
     let duration: TimeInterval
+    let onSeek: (TimeInterval) -> Void
+
+    /// Куда тянут полоску; трек перематывается, когда её отпустят.
+    @State private var draggedTo: TimeInterval?
 
     var body: some View {
         SecondsTimeline(alignedTo: playback.startedAt) { now in
-            let elapsed = playback.elapsed(at: now)
+            let elapsed = draggedTo ?? playback.elapsed(at: now)
             HStack(spacing: 8) {
-                Text(ClockText.stopwatch(elapsed))
-                Capsule()
-                    .fill(.white.opacity(0.2))
-                    .overlay(alignment: .leading) {
-                        GeometryReader { bar in
-                            Capsule().fill(.white).frame(width: bar.size.width * elapsed / duration)
-                        }
+                // Место под самое длинное время, чтобы полоска не меняла ширину под курсором.
+                Text(ClockText.stopwatch(duration))
+                    .hidden()
+                    .overlay(alignment: .trailing) { Text(ClockText.stopwatch(elapsed)).fixedSize() }
+                SeekBar(
+                    fraction: elapsed / duration,
+                    onDrag: { draggedTo = $0 * duration },
+                    onRelease: {
+                        onSeek($0 * duration)
+                        draggedTo = nil
                     }
-                    .clipShape(.capsule)
-                    .frame(height: 4)
+                )
+                .allowsHitTesting(playback.canSeek)
                 Text(ClockText.stopwatch(duration))
             }
             .font(.system(size: 10, weight: .medium))
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.6))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Позиция в треке")
+            .accessibilityValue("\(ClockText.stopwatch(elapsed)) из \(ClockText.stopwatch(duration))")
+            .accessibilityAdjustableAction { direction in
+                guard playback.canSeek else { return }
+                let step = direction == .increment ? Self.accessibilityStep : -Self.accessibilityStep
+                onSeek(min(max(0, playback.elapsed(at: .now) + step), duration))
+            }
         }
+    }
+}
+
+private struct SeekBar: View {
+    private static let height: CGFloat = 4
+    private static let activeHeight: CGFloat = 7
+    /// Полоска тонкая, поэтому нажимать можно и чуть выше или ниже неё.
+    private static let hitHeight: CGFloat = 20
+
+    let fraction: Double
+    let onDrag: (Double) -> Void
+    let onRelease: (Double) -> Void
+
+    @State private var isHovered = false
+    @GestureState private var isDragging = false
+
+    var body: some View {
+        GeometryReader { bar in
+            Capsule()
+                .fill(.white.opacity(0.2))
+                .overlay(alignment: .leading) {
+                    Rectangle().fill(.white).frame(width: bar.size.width * fraction)
+                }
+                .clipShape(.capsule)
+                .frame(height: isHovered || isDragging ? Self.activeHeight : Self.height)
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
+                .onHover { isHovered = $0 }
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .updating($isDragging) { _, isDragging, _ in isDragging = true }
+                        .onChanged { onDrag(Self.fraction(at: $0.location.x, of: bar.size.width)) }
+                        .onEnded { onRelease(Self.fraction(at: $0.location.x, of: bar.size.width)) }
+                )
+        }
+        .frame(height: Self.hitHeight)
+        // Лишняя высота нужна только для нажатий, на раскладку она не влияет.
+        .padding(.vertical, (Self.height - Self.hitHeight) / 2)
+        .animation(.smooth(duration: 0.15), value: isHovered || isDragging)
+    }
+
+    private static func fraction(at x: CGFloat, of width: CGFloat) -> Double {
+        width > 0 ? min(max(0, x / width), 1) : 0
     }
 }

@@ -9,6 +9,4 @@ final class IslandModel {
     var layout: IslandLayout?
     /// Последняя открытая страница раскрытого островка.
     var page: ModuleID?
-
-    var showsActivity: Bool { slots != nil }
 }

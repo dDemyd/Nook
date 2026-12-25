@@ -12,13 +12,13 @@ struct TimerCompactView: View {
         case .left: icon
         case .right:
             time
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.orange)
                 .lineLimit(1)
                 // Таймер длиннее часа: «1:02:05» шире отведённого места.
                 .minimumScaleFactor(0.7)
-                .padding(.horizontal, 5)
+                .padding(.horizontal, 2)
         }
     }
 
