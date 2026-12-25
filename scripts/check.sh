@@ -7,8 +7,9 @@ mkdir -p build/logs
 
 swift test --package-path NookCore >build/logs/test.log 2>&1 &
 test_pid=$!
+# Папки с окончанием .noindex Spotlight пропускает, иначе он показывал бы каждую сборку Nook.
 xcodebuild -project Nook.xcodeproj -scheme Nook -configuration Debug \
-  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData.noindex \
   build >build/logs/build.log 2>&1 &
 build_pid=$!
 

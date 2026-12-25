@@ -17,19 +17,22 @@ esac
 fail() { echo "FAIL  $1" >&2; exit 1; }
 
 out=build/package
+# Папки с окончанием .noindex Spotlight пропускает, иначе он показывал бы каждую сборку Nook.
+derived=build/DerivedData.noindex
+stage=build/stage.noindex/Nook
 log=build/logs/package.log
-rm -rf $out
-mkdir -p $out/Nook build/logs
+rm -rf $stage
+mkdir -p $stage $out build/logs
 
 # Без отладочного разрешения get-task-allow и без путей этого Mac внутри программы.
 xcodebuild -project Nook.xcodeproj -scheme Nook -configuration Release \
-  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath $derived \
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO DEPLOYMENT_POSTPROCESSING=YES STRIP_STYLE=all \
   $signing build >$log 2>&1 || { grep 'error:' $log | head -20; fail "сборка ($log)"; }
 echo "OK    сборка"
 
-app=$out/Nook/Nook.app
-ditto build/DerivedData/Build/Products/Release/Nook.app $app
+app=$stage/Nook.app
+ditto $derived/Build/Products/Release/Nook.app $app
 
 codesign --verify --deep --strict $app || fail "подпись"
 for file in $app $app/Contents/Helpers/*; do
@@ -48,8 +51,9 @@ for file in $app/Contents/MacOS/Nook $app/Contents/Helpers/* $app/Contents/Frame
 done
 echo "OK    arm64, macOS $minimum и новее"
 
-cp docs/first-launch.txt "$out/Nook/Как запустить.txt"
+cp docs/first-launch.txt "$stage/Как запустить.txt"
 version=$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)
 zip=$out/Nook-$version$suffix.zip
-ditto -c -k --keepParent $out/Nook $zip
+rm -f $zip
+ditto -c -k --keepParent $stage $zip
 echo "OK    $zip, $(du -h $zip | cut -f1 | tr -d ' ')"
